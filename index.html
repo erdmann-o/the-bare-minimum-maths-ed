@@ -1,3 +1,22 @@
+Apliquei as mesmas melhorias de interface e atualização mobile no **The Bare Minimum: Maths Edition**, além de expandir o currículo com novos tópicos de geometria, funções e matemática financeira/clínica, e tornar a seleção de temas novos mais variada.
+
+### O que mudou na estética e usabilidade (igual ao app de TMFC):
+
+* **Atualização rápida no iPhone:** adicionei o botão **Atualizar** no cabeçalho e o gesto de puxar para baixo (*Pull-to-Refresh* com a barra **↓ Puxe para atualizar** → **↻ Solte para atualizar**), forçando o recarregamento sem cache e sincronizando o GitHub Gist antes de atualizar.
+* **Layout e espaçamento:** alinhei o estilo visual, antialiasing, cabeçalho com `.hd-right` e comportamento de rolagem com o app de TMFC.
+
+### Novos temas e melhorias na lógica pedagógica:
+
+* **3 novos tópicos integrados ao currículo (`ORD` e `PRE`):**
+1. **Geometria: Círculo e Cilindro (`t = 23`):** cálculo de circunferência, área do círculo (com diagrama SVG do raio/diâmetro) e volume de cilindro/frasco, usando $\pi \approx 3$ ou $3{,}14$ conforme a dificuldade.
+2. **Juros Simples e Compostos (`t = 24`):** cálculo de juros e montante em aplicações e parcelas, alertando para erros comuns (esquecer de somar o capital no montante ou aplicar juros simples no lugar de compostos).
+3. **Logaritmos e Escala Logarítmica (`t = 25`):** cálculo de $\log_b(x)$ e leitura de escalas logarítmicas (como pH e escala Richter), explicando o erro clássico de dividir o logaritmando pela base em vez de achar o expoente.
+
+
+* **Variedade na escolha de novos temas (`pickDaily`):** em vez de seguir sempre uma única fila rígida, o algoritmo agora sorteia entre até **3 tópicos novos desbloqueados simultaneamente** (por exemplo, alternando entre Aritmética, Geometria, Funções e Estatística), evitando que os dias fiquem presos em um único bloco temático.
+* **Subtemas no reforço (`SUBN`):** o modo de reforço identifica e foca no subtema exato em que houve erro nos novos módulos (ex.: *área do círculo*, *volume do cilindro*, *juros compostos*, *escala de pH*).
+
+```html
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -907,3 +926,5 @@ if(S.ghToken)pullGist();
 </script>
 </body>
 </html>
+
+```

@@ -33,12 +33,14 @@ main>*{min-width:0}
 .topic b{color:var(--fg);font-size:17px}
 .tag{background:var(--acc-bg);color:var(--acc);border-radius:99px;padding:1px 10px;font-size:12px;font-weight:600}
 .q{font:400 19px/1.45 Roboto,system-ui,sans-serif;margin:0 0 14px}
+.chart-box{background:var(--bg);border:1px solid var(--bd);border-radius:12px;padding:10px;margin:0 0 14px;overflow:hidden}
+.chart-box svg{display:block;width:100%;height:auto;max-height:245px;font-family:Roboto,system-ui,sans-serif}
 .opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:12px}
 button,input,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 .opt{min-height:48px;padding:10px 12px;border:1px solid var(--line);background:var(--bg);border-radius:10px;font-weight:500}
 .opt.sel{border-color:var(--acc);background:var(--acc-bg);box-shadow:inset 0 0 0 1px var(--acc);font-weight:700}
-input[type=text],input:not([type]),textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);margin-bottom:12px}
+input[type=text],input[type=password],input:not([type]),textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);margin-bottom:12px}
 input[type=file]{width:100%;max-width:100%;font-size:14px}
 textarea{min-height:110px;resize:vertical;font:13px/1.4 ui-monospace,Menlo,monospace}
 .row{display:flex;flex-wrap:wrap;gap:8px}
@@ -60,15 +62,16 @@ p.h{margin:0 0 10px;color:var(--mut);font-size:14px}
 nav{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;gap:4px;background:var(--card);border-top:1px solid var(--bd);padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px))}
 nav button{flex:1 1 0;min-width:0;max-width:130px;background:none;border:0;border-radius:10px;padding:8px 2px;min-height:44px;font-size:12.5px;line-height:1.2;color:var(--mut)}
 nav button.on{background:var(--acc-bg);color:var(--acc);font-weight:700}
-#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);max-width:90vw;background:var(--fg);color:var(--bg);padding:8px 16px;border-radius:99px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s}
+#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);max-width:90vw;background:var(--fg);color:var(--bg);padding:8px 16px;border-radius:99px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:20}
 #toast.show{opacity:1}
 input.xn{width:90px;margin:0 10px 0 0;text-align:center}
 .nt{border-left:4px solid var(--hint);background:var(--hint-bg)}
 .lbl{display:block;font-size:13px;color:var(--mut);margin:0 0 4px}
+.sync-pill{display:inline-block;margin-top:6px;font-size:12px;color:var(--mut)}
 @media (max-width:420px){.stats{grid-template-columns:1fr}.stat{display:grid;grid-template-columns:96px 1fr;column-gap:10px;align-items:baseline}.stat small:first-child{grid-row:1/span 2}.stat b,.stat small:last-child{grid-column:2}}
 @media (max-width:359px){.opts{grid-template-columns:1fr}}
 select{width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font:inherit;color:inherit;margin-bottom:12px}
-.hd{width:100%;max-width:640px;margin:0 auto 14px;padding:4px 2px 12px;border-bottom:1px solid var(--bd)}
+.hd{width:100%;max-width:640px;margin:0 auto 14px;padding:4px 2px 12px;border-bottom:1px solid var(--bd);display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:8px}
 .hd h1{font:700 20px/1.25 Roboto,system-ui,sans-serif;margin:0}
 .hd p{margin:2px 0 0;font-size:13px;color:var(--mut)}
 @media (min-width:768px){body{font-size:17px;padding:24px 24px 40px}main{max-width:760px}.hd{max-width:760px}.hd h1{font-size:24px}.hd p{font-size:14px}.q{font-size:22px}nav button{font-size:14px}#toast{bottom:24px}}
@@ -77,13 +80,40 @@ select{width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--line)
 </style>
 </head>
 <body>
-<header class="hd"><h1>The Bare Minimum: Maths Edition</h1><p>by Oona S. Erdmann</p></header>
+<header class="hd">
+  <div><h1>The Bare Minimum: Maths Edition</h1><p>by Oona S. Erdmann</p></div>
+  <span class="sync-pill" id="syncBadge">Salvo localmente</span>
+</header>
 <main id="main"></main>
 <nav id="nav"></nav>
 <div id="toast"></div>
 <script>
 const KEY='mat-diaria-v3';
-const NAMES=[['Adição e subtração','Básico'],['Multiplicação','Básico'],['Divisão','Básico'],['Frações','Básico'],['Porcentagem','Básico'],['Expressões numéricas','Básico'],['Equação do 1º grau','Fundamental'],['Regra de três','Fundamental'],['Potências e raízes','Fundamental'],['Área de triângulos','Fundamental'],['Sistemas lineares','Médio'],['Equação do 2º grau','Médio'],['Progressão aritmética','Médio'],['Função afim','Médio'],['Probabilidade','Médio'],['Trigonometria','Médio'],['Análise combinatória','Médio'],['Regra de três: dose por peso','Aplicado'],['Regra de três: volume e gotas','Aplicado'],['Tabuada','Básico']];
+const GIST_FILE='maths_progress_sync.json';
+const NAMES=[
+  ['Adição e subtração','Básico'],
+  ['Multiplicação','Básico'],
+  ['Divisão','Básico'],
+  ['Frações','Básico'],
+  ['Porcentagem','Básico'],
+  ['Expressões numéricas','Básico'],
+  ['Equação do 1º grau','Fundamental'],
+  ['Regra de três','Fundamental'],
+  ['Potências e raízes','Fundamental'],
+  ['Área de triângulos','Fundamental'],
+  ['Sistemas lineares','Médio'],
+  ['Equação do 2º grau','Médio'],
+  ['Progressão aritmética','Médio'],
+  ['Função afim','Médio'],
+  ['Probabilidade','Médio'],
+  ['Trigonometria','Médio'],
+  ['Análise combinatória','Médio'],
+  ['Regra de três: dose por peso','Aplicado'],
+  ['Regra de três: volume e gotas','Aplicado'],
+  ['Tabuada','Básico'],
+  ['Leitura de gráficos','Fundamental'],
+  ['Gráfico de função','Médio']
+];
 const DIDAT=' Exercício didático: em prática real, confirme dose e concentração na bula e em protocolos.';
 const $=s=>document.querySelector(s);
 const FLAME='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.5c.6 3.2 5.5 5.8 5.5 11a5.5 5.5 0 0 1-11 0c0-2.2 1-3.8 2.2-5 .3 1.8 1.1 2.8 2.3 3 .2-3.4-.6-6 1-9z"/><path class="fi" d="M12 21a2.8 2.8 0 0 1-2.8-2.8c0-1.6 1.4-2.4 2-3.8.8 1.2 3.6 2.2 3.6 3.8A2.8 2.8 0 0 1 12 21z"/></svg>';
@@ -94,8 +124,98 @@ const today=()=>dstr(new Date());
 const gcd=(a,b)=>b?gcd(b,a%b):a;
 const fr=(n,d)=>{const g=gcd(n,d);n/=g;d/=g;return d===1?String(n):n+'/'+d};
 function rng(s){let h=1779033703^s.length;for(let i=0;i<s.length;i++){h=Math.imul(h^s.charCodeAt(i),3432918353);h=h<<13|h>>>19}let a=h>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
-const num=(q,a,exp)=>({type:'num',q,a:String(a),exp});
-const mc=(q,a,w,exp,R)=>{a=String(a);const o=[...new Set(w.map(String))].filter(x=>x!==a).slice(0,3);o.push(a);for(let i=o.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[o[i],o[j]]=[o[j],o[i]]}return{type:'mc',q,a,opts:o,exp}};
+const num=(q,a,exp,svg)=>({type:'num',q,a:String(a),exp,svg});
+const mc=(q,a,w,exp,R,svg)=>{a=String(a);const o=[...new Set(w.map(String))].filter(x=>x!==a).slice(0,3);o.push(a);for(let i=o.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[o[i],o[j]]=[o[j],o[i]]}return{type:'mc',q,a,opts:o,exp,svg}};
+
+// ==========================================
+// GERADORES DE GRÁFICOS SVG (SEM DEPENDÊNCIAS)
+// ==========================================
+function svgBar(title,unit,labels,vals,hiIdx){
+  const W=440,H=220,PL=46,PR=16,PT=32,PB=34,cw=W-PL-PR,ch=H-PT-PB;
+  const rawMax=Math.max(...vals,1);
+  const step=rawMax<=10?2:rawMax<=25?5:rawMax<=50?10:rawMax<=100?20:Math.ceil(rawMax/5/10)*10;
+  const maxY=Math.ceil(rawMax/step)*step;
+  let g='';
+  for(let y=0;y<=maxY;y+=step){
+    const py=PT+ch-(y/maxY)*ch;
+    g+=`<line x1="${PL}" y1="${py.toFixed(1)}" x2="${W-PR}" y2="${py.toFixed(1)}" stroke="#D9D4C7" stroke-dasharray="${y===0?'':'3,3'}"/>`;
+    g+=`<text x="${PL-6}" y="${(py+4).toFixed(1)}" text-anchor="end" font-size="11" fill="#57606A">${y}</text>`;
+  }
+  const slot=cw/vals.length,bw=Math.min(46,slot*0.58);
+  vals.forEach((v,i)=>{
+    const bh=(v/maxY)*ch,px=PL+i*slot+(slot-bw)/2,py=PT+ch-bh;
+    const fill=i===hiIdx?'#B4690E':'#1E5B70';
+    g+=`<rect x="${px.toFixed(1)}" y="${py.toFixed(1)}" width="${bw.toFixed(1)}" height="${bh.toFixed(1)}" rx="5" fill="${fill}"/>`;
+    g+=`<text x="${(px+bw/2).toFixed(1)}" y="${(py-5).toFixed(1)}" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1F242B">${v}</text>`;
+    g+=`<text x="${(px+bw/2).toFixed(1)}" y="${H-12}" text-anchor="middle" font-size="11.5" fill="#1F242B">${labels[i]}</text>`;
+  });
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${title}"><text x="${PL}" y="18" font-size="12.5" font-weight="700" fill="#1F242B">${title} (${unit})</text>${g}<line x1="${PL}" y1="${PT}" x2="${PL}" y2="${PT+ch}" stroke="#7C8087"/><line x1="${PL}" y1="${PT+ch}" x2="${W-PR}" y2="${PT+ch}" stroke="#7C8087"/></svg>`;
+}
+
+function svgLine(title,unit,labels,vals){
+  const W=440,H=220,PL=46,PR=22,PT=32,PB=34,cw=W-PL-PR,ch=H-PT-PB;
+  const rawMax=Math.max(...vals,1);
+  const step=rawMax<=10?2:rawMax<=25?5:rawMax<=50?10:rawMax<=100?20:Math.ceil(rawMax/5/10)*10;
+  const maxY=Math.ceil(rawMax/step)*step;
+  let g='';
+  for(let y=0;y<=maxY;y+=step){
+    const py=PT+ch-(y/maxY)*ch;
+    g+=`<line x1="${PL}" y1="${py.toFixed(1)}" x2="${W-PR}" y2="${py.toFixed(1)}" stroke="#D9D4C7" stroke-dasharray="${y===0?'':'3,3'}"/>`;
+    g+=`<text x="${PL-6}" y="${(py+4).toFixed(1)}" text-anchor="end" font-size="11" fill="#57606A">${y}</text>`;
+  }
+  const pts=vals.map((v,i)=>{
+    const px=PL+(vals.length===1?cw/2:(i/(vals.length-1))*cw);
+    const py=PT+ch-(v/maxY)*ch;
+    return [px,py,v,labels[i]];
+  });
+  const poly=pts.map(p=>`${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ');
+  g+=`<polyline fill="none" stroke="#1E5B70" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" points="${poly}"/>`;
+  pts.forEach(([px,py,v,lb])=>{
+    g+=`<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="4.5" fill="#B4690E" stroke="#F7F5F0" stroke-width="1.5"/>`;
+    g+=`<text x="${px.toFixed(1)}" y="${(py-9).toFixed(1)}" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1F242B">${v}</text>`;
+    g+=`<text x="${px.toFixed(1)}" y="${H-12}" text-anchor="middle" font-size="11.5" fill="#1F242B">${lb}</text>`;
+  });
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${title}"><text x="${PL}" y="18" font-size="12.5" font-weight="700" fill="#1F242B">${title} (${unit})</text>${g}<line x1="${PL}" y1="${PT}" x2="${PL}" y2="${PT+ch}" stroke="#7C8087"/><line x1="${PL}" y1="${PT+ch}" x2="${W-PR}" y2="${PT+ch}" stroke="#7C8087"/></svg>`;
+}
+
+function svgCartesian(a,b,maxX,maxY){
+  const W=440,H=235,PL=44,PR=22,PT=24,PB=32,cw=W-PL-PR,ch=H-PT-PB;
+  const minX=-maxX,minY=-maxY;
+  const tx=x=>PL+((x-minX)/(maxX-minX))*cw;
+  const ty=y=>PT+ch-((y-minY)/(maxY-minY))*ch;
+  const stepX=maxX<=6?1:2,stepY=maxY<=8?2:maxY<=12?3:4;
+  let g='';
+  for(let x=minX;x<=maxX;x+=stepX){
+    const px=tx(x);
+    g+=`<line x1="${px.toFixed(1)}" y1="${PT}" x2="${px.toFixed(1)}" y2="${PT+ch}" stroke="${x===0?'#7C8087':'#E2DDD1'}" stroke-width="${x===0?1.6:1}"/>`;
+    if(x!==0)g+=`<text x="${px.toFixed(1)}" y="${(ty(0)+14).toFixed(1)}" text-anchor="middle" font-size="10.5" fill="#57606A">${x}</text>`;
+  }
+  for(let y=minY;y<=maxY;y+=stepY){
+    const py=ty(y);
+    g+=`<line x1="${PL}" y1="${py.toFixed(1)}" x2="${W-PR}" y2="${py.toFixed(1)}" stroke="${y===0?'#7C8087':'#E2DDD1'}" stroke-width="${y===0?1.6:1}"/>`;
+    if(y!==0)g+=`<text x="${(tx(0)-6).toFixed(1)}" y="${(py+3.5).toFixed(1)}" text-anchor="end" font-size="10.5" fill="#57606A">${y}</text>`;
+  }
+  // Recorta a reta dentro da janela [minX,maxX] x [minY,maxY]
+  const pts=[];
+  for(let x=minX;x<=maxX;x+=0.1){
+    const y=a*x+b;
+    if(y>=minY&&y<=maxY)pts.push([tx(x),ty(y)]);
+  }
+  if(pts.length>1){
+    g+=`<polyline fill="none" stroke="#1E5B70" stroke-width="3" stroke-linecap="round" points="${pts.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ')}"/>`;
+  }
+  // Destaca pontos inteiros visíveis na grade
+  for(let x=minX;x<=maxX;x++){
+    const y=a*x+b;
+    if(Number.isInteger(y)&&y>=minY&&y<=maxY){
+      g+=`<circle cx="${tx(x).toFixed(1)}" cy="${ty(y).toFixed(1)}" r="4" fill="#B4690E" stroke="#F7F5F0" stroke-width="1.3"/>`;
+    }
+  }
+  g+=`<text x="${W-PR+4}" y="${(ty(0)+4).toFixed(1)}" font-size="11" font-weight="700" fill="#57606A">x</text>`;
+  g+=`<text x="${(tx(0)+5).toFixed(1)}" y="${PT+10}" font-size="11" font-weight="700" fill="#57606A">y</text>`;
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Plano cartesiano com gráfico de função afim">${g}</svg>`;
+}
+
 let LVL=0,KK=1,Q,FS=null,SK=null,WH={};
 function wh(v,m){if(isFinite(v))WH[String(Math.round(v*1e3)/1e3)]=m}
 const G=[
@@ -115,11 +235,67 @@ const G=[
 (r)=>{const a=Q(2,6),k=Q(2,8),b=LVL<2?r(1,Math.min(9,a*k-1)):Q(1,9);wh(a*k+b,'O termo independente é subtraído: f(x) = '+a+'x − '+b+'.');return num(`Se f(x) = ${a}x − ${b}, quanto vale f(${k})?`,a*k-b,`Substitua x por ${k}: ${a} × ${k} − ${b} = ${a*k} − ${b} = ${a*k-b}.`)},
 (r,p,R)=>{const v=Q(2,7),z=Q(2,7),t=v+z;WH[fr(z,t)]='Essa é a probabilidade de sair uma bola azul, não vermelha.';WH[fr(v,z)]='Você comparou vermelhas com azuis. Probabilidade é favoráveis sobre o total de bolas.';WH[fr(1,t)]=`Você contou só 1 caso favorável, mas há ${v} bolas vermelhas.`;return mc(`Uma urna tem ${v} bolas vermelhas e ${z} azuis. Ao sortear uma bola, qual a probabilidade de ela ser vermelha?`,fr(v,t),[fr(z,t),fr(v,z),fr(1,t),fr(t,v)],`Probabilidade = casos favoráveis ÷ casos possíveis = ${v}/${t}${fr(v,t)!==v+'/'+t?' = '+fr(v,t):''}.`,R)},
 (r)=>{const k=Q(2,9);wh(2*k,'Esse é o valor da hipotenusa. O cateto oposto a 30° é a metade dela.');return num(`Em um triângulo retângulo, a hipotenusa mede ${2*k} cm e um dos ângulos agudos mede 30°. Quanto mede o cateto oposto a esse ângulo (em cm)?`,k,`sen 30° = 1/2 = oposto ÷ hipotenusa. Logo oposto = ${2*k} × 1/2 = ${k}.`)},
-(r)=>{const n=Math.min(Q(5,9),12);wh(n*3,'A cada lugar ocupado, sobram menos pessoas. Não é n × 3.');wh(Math.pow(n,3),'Uma pessoa não ocupa dois lugares, então as escolhas diminuem a cada lugar.');return num(`De quantas maneiras ${n} pessoas podem ocupar 3 lugares numa fila (a ordem importa)?`,n*(n-1)*(n-2),`Princípio multiplicativo: ${n} escolhas para o 1º lugar, ${n-1} para o 2º e ${n-2} para o 3º: ${n} × ${n-1} × ${n-2} = ${n*(n-1)*(n-2)}.`)}
-,
+(r)=>{const n=Math.min(Q(5,9),12);wh(n*3,'A cada lugar ocupado, sobram menos pessoas. Não é n × 3.');wh(Math.pow(n,3),'Uma pessoa não ocupa dois lugares, então as escolhas diminuem a cada lugar.');return num(`De quantas maneiras ${n} pessoas podem ocupar 3 lugares numa fila (a ordem importa)?`,n*(n-1)*(n-2),`Princípio multiplicativo: ${n} escolhas para o 1º lugar, ${n-1} para o 2º e ${n-2} para o 3º: ${n} × ${n-1} × ${n-2} = ${n*(n-1)*(n-2)}.`)},
 (r,p)=>{if(FS==='dia'||(FS!=='dose'&&r(0,1))){SK='dia';const w=r(4,15)*2,d=p([10,20,30,40]),n=p([2,4]),dose=w*d/n;wh(w*d,'Esse é o total do dia. Falta dividir em '+n+' doses.');return num(`Uma criança pesa ${w} kg. A prescrição é de ${d} mg/kg/dia, dividida em ${n} doses iguais. Quantos mg por dose?`,dose,`Regra de três: ${d} mg estão para 1 kg, assim como x está para ${w} kg. x = ${d} × ${w} = ${w*d} mg por dia. Dividindo em ${n} doses: ${w*d} ÷ ${n} = ${dose} mg.${DIDAT}`)}SK='dose';const w=r(6,30),d=p([10,15]);wh(w+d,'A dose é por kg: multiplique o peso pela dose, não some.');return num(`Uma criança pesa ${w} kg. A prescrição é de ${d} mg/kg por dose. Quantos mg devem ser administrados em cada dose?`,w*d,`Regra de três: ${d} mg estão para 1 kg, assim como x está para ${w} kg. x = ${d} × ${w} = ${w*d} mg.${DIDAT}`)},
 (r,p)=>{const SB=['mL','mL5','gotas','peso'],v=FS&&SB.includes(FS)?SB.indexOf(FS):(LVL<2?r(0,2):r(0,3));SK=SB[v];if(v===0){const m=r(2,10),c=p([20,40,50,100]);wh(m*c,'Esse é o valor em mg. Falta dividir pela concentração para achar os mL.');return num(`Prescrição de ${m*c} mg. A solução oral tem ${c} mg/mL. Quantos mL devem ser administrados?`,m,`Regra de três: ${c} mg estão para 1 mL, assim como ${m*c} mg estão para x. x = ${m*c} ÷ ${c} = ${m} mL.${DIDAT}`)}if(v===1){const m=p([5,10,15]),c=p([120,200,250]);wh(m/5,'Falta multiplicar por 5: a concentração é por 5 mL.');wh(c*m/5,'Esse é o valor em mg. A pergunta pede o volume em mL.');return num(`A suspensão tem ${c} mg/5 mL. A dose prescrita é de ${c*m/5} mg. Quantos mL devem ser administrados?`,m,`Regra de três: ${c} mg estão para 5 mL, assim como ${c*m/5} mg estão para x. x = ${c*m/5} × 5 ÷ ${c} = ${m} mL.${DIDAT}`)}if(v===2){const g=r(4,16),c=p([200,500]),D=g*c/20;wh(D/c,'Esse é o volume em mL. Falta converter em gotas (1 mL = 20 gotas).');return num(`A dose prescrita é de ${D} mg. O frasco tem ${c} mg/mL e cada mL equivale a 20 gotas. Quantas gotas devem ser administradas?`,g,`Primeiro, mL: ${D} ÷ ${c} = ${D/c} mL. Regra de três: 1 mL está para 20 gotas, assim como ${D/c} mL está para x. x = ${D/c} × 20 = ${g} gotas.${DIDAT}`)}const q=p([[10,50,5],[15,150,10]]),k=q[2],m=q[0]===10?r(2,6):r(1,3),w=k*m;wh(q[0]*w,'Esse é o total em mg. Falta dividir pela concentração.');return num(`Uma criança pesa ${w} kg e recebe ${q[0]} mg/kg por dose. A solução tem ${q[1]} mg/mL. Quantos mL por dose?`,m,`Dose em mg: ${q[0]} × ${w} = ${q[0]*w} mg. Regra de três: ${q[1]} mg estão para 1 mL, assim como ${q[0]*w} mg estão para x. x = ${q[0]*w} ÷ ${q[1]} = ${m} mL.${DIDAT}`)},
-(r)=>{const m=Math.min(12,Math.round(5+LVL*2)),a=r(2,m),b=r(2,m),SB=['mult','div','lacuna'],v=FS&&SB.includes(FS)?SB.indexOf(FS):(LVL<1?0:r(0,2));SK=SB[v];if(v===0)wh(a+b,'Você somou. O sinal é de multiplicação.');if(v===1)wh(a,'Esse é o divisor, não o resultado da divisão.');if(v===2)wh(a*b,'Esse é o produto. Falta o fator que completa a conta.');if(v===1)return num(`Quanto é ${a*b} ÷ ${a}?`,b,`Pense na tabuada do ${a}: ${a} × ${b} = ${a*b}, então ${a*b} ÷ ${a} = ${b}.`);if(v===2)return num(`Complete: ${a} × ? = ${a*b}`,b,`Na tabuada do ${a}, ${a} × ${b} = ${a*b}. O número que falta é ${b}.`);return num(`Quanto é ${a} × ${b}?`,a*b,`Tabuada do ${a}: ${a} × ${b} = ${a*b}. Dica: ${a} × ${b} é o mesmo que ${b} × ${a}.`)}
+(r)=>{const m=Math.min(12,Math.round(5+LVL*2)),a=r(2,m),b=r(2,m),SB=['mult','div','lacuna'],v=FS&&SB.includes(FS)?SB.indexOf(FS):(LVL<1?0:r(0,2));SK=SB[v];if(v===0)wh(a+b,'Você somou. O sinal é de multiplicação.');if(v===1)wh(a,'Esse é o divisor, não o resultado da divisão.');if(v===2)wh(a*b,'Esse é o produto. Falta o fator que completa a conta.');if(v===1)return num(`Quanto é ${a*b} ÷ ${a}?`,b,`Pense na tabuada do ${a}: ${a} × ${b} = ${a*b}, então ${a*b} ÷ ${a} = ${b}.`);if(v===2)return num(`Complete: ${a} × ? = ${a*b}`,b,`Na tabuada do ${a}, ${a} × ${b} = ${a*b}. O número que falta é ${b}.`);return num(`Quanto é ${a} × ${b}?`,a*b,`Tabuada do ${a}: ${a} × ${b} = ${a*b}. Dica: ${a} × ${b} é o mesmo que ${b} × ${a}.`)},
+// TÓPICO 20: Leitura de gráficos (barras, linhas, variação e porcentagem)
+(r,p)=>{
+  const SB=['bar_diff','bar_pct','line_var','bar_tot'],v=FS&&SB.includes(FS)?SB.indexOf(FS):(LVL<1.5?p(['bar_diff','bar_tot','line_var']):p(SB));
+  SK=v;
+  if(v==='bar_tot'){
+    const dias=['Seg','Ter','Qua','Qui','Sex'],vals=dias.map(()=>r(4,18));
+    const tot=vals.reduce((a,b)=>a+b,0);
+    wh(Math.max(...vals),'Esse é apenas o maior dia. A pergunta pede o total somando todas as barras.');
+    return num('O gráfico mostra os atendimentos realizados de segunda a sexta. Qual foi o total de atendimentos na semana?',tot,`Some os valores de todas as barras: ${vals.join(' + ')} = ${tot}.`,svgBar('Atendimentos na semana','pacientes',dias,vals,-1));
+  }
+  if(v==='bar_diff'){
+    const meses=['Jan','Fev','Mar','Abr'],vals=meses.map(()=>r(12,48));
+    while(vals[0]===vals[2])vals[2]+=5;
+    const diff=Math.abs(vals[2]-vals[0]);
+    wh(vals[0]+vals[2],'Você somou os dois meses. Para comparar a diferença, subtraia o menor do maior.');
+    return num('Observe o gráfico de livros lidos por mês. Qual a diferença entre março e janeiro?',diff,`Em março foram ${vals[2]} e em janeiro ${vals[0]}. Diferença: |${vals[2]} − ${vals[0]}| = ${diff}.`,svgBar('Livros lidos por mês','livros',meses,vals,2));
+  }
+  if(v==='line_var'){
+    const hrs=['08h','10h','12h','14h','16h'],vals=[r(18,23),r(22,27),r(26,33),r(28,35),r(23,29)];
+    const i1=r(0,1),i2=r(2,3),delta=vals[i2]-vals[i1];
+    wh(vals[i2],'Esse é o valor às '+hrs[i2]+'. Falta subtrair a temperatura de '+hrs[i1]+'.');
+    return num(`O gráfico de linhas registra a temperatura ao longo do dia. De quantos °C foi o aumento entre ${hrs[i1]} e ${hrs[i2]}?`,delta,`Às ${hrs[i2]} fazia ${vals[i2]} °C e às ${hrs[i1]} fazia ${vals[i1]} °C. Aumento: ${vals[i2]} − ${vals[i1]} = ${delta} °C.`,svgLine('Temperatura ao longo do dia','°C',hrs,vals));
+  }
+  // bar_pct
+  const cats=['A','B','C','D'],base=p([20,25,50]);
+  let vals=[r(2,8),r(2,8),r(2,8),0];
+  vals[3]=base-(vals[0]+vals[1]+vals[2]);
+  if(vals[3]<=0){vals=[5,6,4,5]}
+  const tot=vals.reduce((a,b)=>a+b,0),idx=r(0,3),pct=Math.round((vals[idx]/tot)*100);
+  wh(vals[idx],'Esse é o valor absoluto da barra '+cats[idx]+'. A pergunta pede a porcentagem em relação ao total ('+tot+').');
+  return num(`No gráfico de barras, a categoria ${cats[idx]} representa quantos por cento (%) do total?`,pct,`Total das 4 categorias: ${vals.join(' + ')} = ${tot}. A categoria ${cats[idx]} vale ${vals[idx]}: (${vals[idx]} ÷ ${tot}) × 100 = ${pct}%.`,svgBar('Distribuição por categoria','unidades',cats,vals,idx));
+},
+// TÓPICO 21: Gráfico de função afim (f(x), raiz, intercepto y, inclinação)
+(r,p)=>{
+  const SB=['eval','root','yint','slope'],v=FS&&SB.includes(FS)?SB.indexOf(FS):(LVL<2?p(['eval','yint','root']):p(SB));
+  SK=v;
+  if(v==='yint'){
+    const a=p([-2,-1,1,2]),b=p([-4,-3,-2,-1,1,2,3,4]);
+    wh(0,'Em x = 0 a reta cruza o eixo vertical (y), não a origem.');
+    return num('O gráfico mostra uma função do 1º grau f(x) = ax + b. Qual é o valor de b (onde a reta corta o eixo y)?',b,`O coeficiente linear b é o valor de y quando x = 0. Olhando para o eixo vertical, a reta passa por (0, ${b}), logo b = ${b}.`,svgCartesian(a,b,5,6));
+  }
+  if(v==='root'){
+    const a=p([-2,-1,1,2]),x0=p([-4,-3,-2,-1,1,2,3,4]),b=-a*x0;
+    wh(b,'Esse é o ponto onde a reta corta o eixo y. A raiz é onde ela corta o eixo horizontal (x).');
+    return num('Observe o gráfico da função afim. Qual é a raiz da função (o valor de x onde y = 0)?',x0,`A raiz é a coordenada x do ponto onde a reta cruza o eixo horizontal (y = 0). No gráfico, esse cruzamento ocorre em x = ${x0}.`,svgCartesian(a,b,5,8));
+  }
+  if(v==='eval'){
+    const a=p([-2,-1,1,2]),b=p([-3,-2,-1,0,1,2,3]),xk=p([-2,-1,1,2]),yk=a*xk+b;
+    wh(xk,'Você informou o valor de x. A pergunta pede f('+xk+'), que é a altura y correspondente.');
+    return num(`Pelo gráfico da função f(x) representada abaixo, quanto vale f(${xk})?`,yk,`Localize x = ${xk} no eixo horizontal e suba/desça até a reta: o ponto destacado tem coordenada y = ${yk}. Portanto, f(${xk}) = ${yk}.`,svgCartesian(a,b,5,8));
+  }
+  // slope
+  const a=p([-3,-2,-1,1,2,3]),b=p([-2,-1,0,1,2]);
+  wh(-a,'Confira se a reta sobe (a > 0) ou desce (a < 0) da esquerda para a direita.');
+  wh(b,'Esse é o coeficiente linear (onde corta o eixo y), não a taxa de variação a.');
+  return num('A reta do gráfico representa f(x) = ax + b. Qual é o valor da taxa de variação a?',a,`A cada 1 unidade que x avança para a direita, y varia ${a} unidade(s). Como f(0) = ${b} e f(1) = ${a+b}, temos a = (${a+b}) − (${b}) = ${a}.`,svgCartesian(a,b,5,8));
+}
 ];
 function gen(t,seed,lv,fs){FS=fs||null;SK=null;WH={};lv=lv==null?0:Math.max(0,Math.min(4,lv));LVL=lv;KK=1+lv*.4;const R=rng(seed+'|'+t),r=(a,b)=>a+Math.floor(R()*(b-a+1)),p=a=>a[r(0,a.length-1)];Q=(a,b)=>r(a,Math.round(b*KK));const o=G[t](r,p,R);o.t=t;o.sk=SK;delete WH[String(Math.round(parseFloat(o.a)*1e3)/1e3)];delete WH[o.a];o.why=Object.keys(WH).length?WH:undefined;o.dif=Math.floor(lv)+1;return o}
 function seedHist(){const base=new Date(),sp=[[-10,1,0],[-9,1,1],[-8,1,0],[-6,0,1],[-5,1,0],[-3,1,0]];return sp.map(([off,o,x],i)=>{const date=dstr(addDays(base,off)),p=gen(i,date);let u=p.a;if(!o)u=p.type==='mc'?p.opts.find(x=>x!==p.a):String(+p.a+1);return{date,t:i,q:p.q,a:p.a,user:u,ok:!!o,exp:!!x}})}
@@ -140,10 +316,10 @@ function effLv(t){const m=S.mem&&S.mem[t],g=S.gl==null?1:S.gl;return Math.max(0,
 function buildMem(){S.mem={};S.gl=1;[...S.history].sort((a,b)=>a.date<b.date?-1:1).forEach(h=>upd(h.t,h.ok,h.date,h.g,h.sk))}
 const errP=m=>(m.m/m.n+m.e)/2,iv=m=>Math.max(1,Math.round(m.s*Math.pow(1-errP(m),1.5)));
 const TS={};
-const ORD=[0,19,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18];
-const PRE={19:[0],1:[19],2:[1],3:[2],4:[3],5:[1,2],6:[5],7:[4,6],8:[1],9:[1],10:[6],11:[6,8],12:[6],13:[6],14:[3],15:[8,9],16:[1],17:[7],18:[17]};
+const ORD=[0,19,1,2,3,4,20,5,6,7,8,9,10,11,12,13,21,14,15,16,17,18];
+const PRE={19:[0],1:[19],2:[1],3:[2],4:[3],20:[3,4],5:[1,2],6:[5],7:[4,6],8:[1],9:[1],10:[6],11:[6,8],12:[6],13:[6],21:[13],14:[3],15:[8,9],16:[1],17:[7],18:[17]};
 const KIND={'novo':'Tópico novo','revisão':'Revisão','repetição':'Repetição para dominar'};
-const SUBN={parenteses:'expressões com parênteses',simples:'expressões sem parênteses','1lado':'x só de um lado','2lados':'x nos dois lados',dia:'dose diária dividida em tomadas',dose:'dose por peso',mL:'mg/mL para mL',mL5:'suspensão em mg/5 mL',gotas:'gotas',peso:'peso mais concentração',mult:'multiplicação',div:'divisão',lacuna:'fator que falta'};
+const SUBN={parenteses:'expressões com parênteses',simples:'expressões sem parênteses','1lado':'x só de um lado','2lados':'x nos dois lados',dia:'dose diária dividida em tomadas',dose:'dose por peso',mL:'mg/mL para mL',mL5:'suspensão em mg/5 mL',gotas:'gotas',peso:'peso mais concentração',mult:'multiplicação',div:'divisão',lacuna:'fator que falta',bar_tot:'soma em gráfico de barras',bar_diff:'comparação em barras',line_var:'variação em gráfico de linhas',bar_pct:'porcentagem em barras',eval:'leitura de f(x) no gráfico',root:'raiz no gráfico',yint:'intercepto no eixo y',slope:'taxa de variação no gráfico'};
 const seen=t=>!!(S.mem&&S.mem[t]&&S.mem[t].n);
 const mastered=t=>!!(S.mast&&S.mast[t])||!!(S.mem&&S.mem[t]&&(S.mem[t].cs||0)>=2&&S.mem[t].lv>=2);
 const unlocked=t=>(PRE[t]||[]).every(mastered);
@@ -160,7 +336,7 @@ function worstSub(t){const q=S.mem[t]&&S.mem[t].sk;if(!q)return null;let b=null,
 function mkPl(q){return{...gen(ORD[q.pos],'pl'+Date.now()+'|'+q.n,2),user:null,ok:null,e:false}}
 function finishPl(){const q=S.plq,est=q.pos,wr=new Set(q.log.filter(x=>!x.ok).map(x=>x.t));S.mast=S.mast||{};ORD.slice(0,est).forEach(t=>{if(!wr.has(t))S.mast[t]=true});S.pl={done:1,est:ORD[est],n:q.log.length,hits:q.log.filter(x=>x.ok).length,show:true,at:today()};S.plq=null;S.dl=null}
 const bkOK=()=>{S.bk=Date.now();save()};
-function bkCard(){if(S.history.length<3||(S.bkSnooze&&Date.now()<S.bkSnooze))return'';const dy=S.bk?Math.floor((Date.now()-S.bk)/864e5):null;if(S.bk&&dy<7)return'';return`<div class="card pc nt"><h2>Faça um backup do seu progresso</h2><p class="h">${S.bk?'Faz '+dy+(dy===1?' dia':' dias')+' que você não exporta.':'Você ainda não exportou o progresso.'} O backup protege contra limpar o navegador ou trocar de aparelho.</p><div class="row"><button class="pri" data-a="tab" data-v="data">Fazer backup</button><button class="ghost" data-a="bksnooze">Lembrar em 2 dias</button></div></div>`}
+function bkCard(){if(S.ghToken||S.history.length<3||(S.bkSnooze&&Date.now()<S.bkSnooze))return'';const dy=S.bk?Math.floor((Date.now()-S.bk)/864e5):null;if(S.bk&&dy<7)return'';return`<div class="card pc nt"><h2>Faça um backup do seu progresso</h2><p class="h">${S.bk?'Faz '+dy+(dy===1?' dia':' dias')+' que você não exporta.':'Você ainda não exportou o progresso.'} O backup protege contra limpar o navegador ou trocar de aparelho.</p><div class="row"><button class="pri" data-a="tab" data-v="data">Fazer backup</button><button class="ghost" data-a="bksnooze">Lembrar em 2 dias</button></div></div>`}
 function plCard(){if(S.pl)return'';return S.plq?`<div class="card pc"><h2>Nivelamento em andamento</h2><p class="h">Pergunta ${S.plq.n+1} de 10.</p><div class="row"><button class="pri" data-a="plgo">Continuar</button></div></div>`:`<div class="card pc"><h2>Teste de nivelamento</h2><p class="h">10 perguntas que se ajustam às suas respostas e mostram por onde começar. Leva uns 5 minutos e você pode pular.</p><div class="row"><button class="pri" data-a="plstart">Começar nivelamento</button><button class="ghost" data-a="plskip">Pular</button></div></div>`}
 function vPlace(){const q=S.plq;
 if(!q){if(S.pl&&S.pl.show){const n=ORD.filter(t=>S.mast&&S.mast[t]).length;return`<div class="card"><h2>Nivelamento concluído</h2><p class="h">Você acertou ${S.pl.hits} de ${S.pl.n}. Ponto de partida: <b>${NAMES[S.pl.est][0]}</b>. ${n} tópicos anteriores foram marcados como dominados: eles não voltam como novos, mas continuam disponíveis no Praticar.</p><div class="row"><button class="pri" data-a="pldone">Ir para o exercício de hoje</button></div></div>`}return vToday()}
@@ -178,9 +354,25 @@ function curHTML(L,o,pf,label){const N=L.length,f=L.findIndex(i=>i.ok===null);if
 return`<div class="card"><p class="h">${label} ${c+1} de ${N}${pf?' · <b>'+NAMES[it.t][0]+'</b>':''}</p>${pb(it,pf+c,done)}${done&&c<N-1?`<div class="row" style="margin-top:12px"><button class="${it.ok?'pri':'ghost'}" data-a="nx" data-k="${pf||'p'}">Próxima questão →</button></div>`:''}${pf&&it.ok===false?`<div class="row" style="margin-top:12px"><button class="pri" data-a="xrein" data-k="${c}">Reforçar este erro</button></div>`:''}</div>`}
 function acedHTML(){return`<div class="card"><h2>Reforço gabaritado!</h2><p class="h">Você acertou as 5. Quer praticar mais? Escolha quantas questões; os temas variam e são sorteados pela sua revisão.</p><div class="row" style="align-items:center"><input class="xn" id="xn" inputmode="numeric" value="${xn}" aria-label="Número de questões"><button class="pri" data-a="xstart">Praticar mais</button></div></div>`}
 function focusHTML(){const f=NAMES.map((_,t)=>t).filter(t=>S.mem[t]).sort((a,b)=>wt(b)-wt(a)).slice(0,4);return`<div style="margin-top:16px"><h2 style="font-size:15px">Em foco na revisão</h2>`+(f.length?f.map(t=>{const m=S.mem[t];return`<div class="sm" style="margin:4px 0">${NAMES[t][0]} · ${Math.round(100*m.m/m.n)}% de erros · ${dueTxt(m)}</div>`}).join(''):'<p class="h">Ainda sem dados. Resolva exercícios para o app aprender onde você erra.</p>')+'</div>'}
-let S=null;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
-if(!S||!Array.isArray(S.history))S={history:[],practice:null};
-const save=()=>{S.upd=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}schedPush()};
+
+let S=null;
+function loadLocal(){
+  let loaded=null;
+  try{loaded=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+  try{
+    if(window.name&&window.name.startsWith('{')){
+      const w=JSON.parse(window.name);
+      if(w.__maths_state&&(!loaded||(w.__maths_state.upd||0)>(loaded.upd||0)))loaded=w.__maths_state;
+    }
+  }catch(e){}
+  if(!loaded||!Array.isArray(loaded.history))S={history:[],practice:null};
+  else S=loaded;
+}
+function persistLocal(){
+  try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+  try{window.name=JSON.stringify({__maths_state:S})}catch(e){}
+}
+const save=()=>{S.upd=Date.now();persistLocal();schedPush()};
 const norm=s=>String(s).trim().replace(/\s/g,'').replace(',','.').replace('−','-');
 const isOk=(p,v)=>p.type==='mc'?v===p.a:Math.abs(parseFloat(norm(v))-parseFloat(p.a))<1e-6;
 function streak(){const ds=new Set(S.history.map(h=>h.date));let d=new Date();if(!ds.has(dstr(d)))d=addDays(d,-1);let n=0;while(ds.has(dstr(d))){n++;d=addDays(d,-1)}return n}
@@ -188,15 +380,15 @@ let view='today',P=null,pe=false,pick={},clearArm=false,tt,xn=5;
 const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),1800)};
 function whyTxt(p){if(p.ok||!p.why||p.user==null)return'';const m=p.type==='mc'?p.why[p.user]:p.why[String(Math.round(parseFloat(norm(p.user))*1e3)/1e3)];return m?'<br><span>Provável erro: '+m+'</span>':''}
 function pb(p,k,done){if(!done&&!TS[k])TS[k]=Date.now();
-let h=(p.dif?`<span class="tag" style="display:inline-block;margin-bottom:8px">Dificuldade ${p.dif}/5</span>`:'')+`<p class="q">${p.q}</p>`;
-if(!done){h+=p.type==='mc'?`<div class="opts">${p.opts.map(o=>`<button class="opt${pick[k]===o?' sel':''}" data-a="pick" data-k="${k}" data-v="${o}">${o}</button>`).join('')}</div>`:`<input id="in-${k}" data-k="${k}" inputmode="decimal" autocomplete="off" placeholder="Sua resposta">`;h+=`<div class="row"><button class="pri" data-a="check" data-k="${k}">Responder</button>`}
+let h=(p.dif?`<span class="tag" style="display:inline-block;margin-bottom:8px">Dificuldade ${p.dif}/5</span>`:'')+`<p class="q">${p.q}</p>`+(p.svg?`<div class="chart-box">${p.svg}</div>`:'');
+if(!done){h+=p.type==='mc'?`<div class="opts">${p.opts.map(o=>`<button class="opt${pick[k]===o?' sel':''}" data-a="pick" data-k="${k}" data-v="${o}">${o}</button>`).join('')}</div>`:`<input id="in-${k}" data-k="${k}" inputmode="text" autocomplete="off" placeholder="Sua resposta (ex: 12 ou -3)">`;h+=`<div class="row"><button class="pri" data-a="check" data-k="${k}">Responder</button>`}
 else h+=`<div class="fb ${p.ok?'ok':'no'}"><strong class="lb">${p.ok?'✓ Correto!':'✗ Não foi dessa vez.'}</strong> Sua resposta: <b>${p.user}</b>${p.ok?'':' · Correta: <b>'+p.a+'</b>'}${whyTxt(p)}${p.ok&&p.g===2?' · acerto difícil: a revisão volta mais cedo':p.ok&&p.g===4?' · acerto fácil':''}</div><div class="row">`;
 h+=`<button class="ghost" data-a="exp" data-k="${k}">${p.e?'Ocultar':'Mostrar'} explicação</button>`;
 return h+`</div>`+(p.e?`<div class="exp">${p.exp}</div>`:'')}
 function vToday(){
-const td=today(),rec=S.history.find(h=>h.date===td),n=new Set(S.history.map(h=>h.date)).size;let t,kind;if(rec){t=rec.t;kind=rec.kind}else{if(!S.dl||S.dl.date!==td||S.dl.t==null){const pk=pickDaily(td);S.dl={date:td,t:pk.t,kind:pk.kind,lv:effLv(pk.t)}}t=S.dl.t;kind=S.dl.kind}
+const td=today(),rec=S.history.find(h=>h.date===td);let t,kind;if(rec){t=rec.t;kind=rec.kind}else{if(!S.dl||S.dl.date!==td||S.dl.t==null){const pk=pickDaily(td);S.dl={date:td,t:pk.t,kind:pk.kind,lv:effLv(pk.t)}}t=S.dl.t;kind=S.dl.kind}
 const lv=rec?rec.lv:S.dl.lv,p=gen(t,td,lv);p.lv=lv;p.kind=kind;
-if(rec)Object.assign(p,{q:rec.q,a:rec.a,exp:rec.x||p.exp,dif:rec.dif||p.dif,user:rec.user,ok:rec.ok,e:rec.exp,g:rec.g,why:rec.why});else p.e=pe;P=p;
+if(rec)Object.assign(p,{q:rec.q,a:rec.a,exp:rec.x||p.exp,dif:rec.dif||p.dif,user:rec.user,ok:rec.ok,e:rec.exp,g:rec.g,why:rec.why,svg:rec.svg||p.svg});else p.e=pe;P=p;
 const s=streak();
 let h=`<div class="card streak"><div class="top"><div class="n">${FLAME}<span>${s}</span></div><div class="l">${s===0?'Nenhum dia seguido ainda.<br>Resolva o exercício de hoje para começar.':(s===1?'dia seguido':'dias seguidos')+(rec?'<br>Hoje está feito. Parabéns!':'<br>Resolva hoje para manter a sequência.')}</div></div>${statsHTML()}</div>`;
 h+=plCard();h+=bkCard();
@@ -220,24 +412,27 @@ const ex=S.extra;
 if(!ex)return`<div class="card"><h2>Praticar mais</h2><p class="h">Escolha um tema ou deixe em Misto. No modo Misto, os tópicos são sorteados pelo seu histórico: o que você mais erra aparece com mais frequência e vai espaçando conforme você acerta.</p><label class="lbl" for="xt">Tema</label><select id="xt">${topicOpts()}</select><label class="lbl" for="xn">Número de questões</label><div class="row" style="align-items:center"><input class="xn" id="xn" inputmode="numeric" value="${xn}" aria-label="Número de questões"><button class="pri" data-a="xstart">Começar</button></div><p class="h" style="margin:12px 0 0">De 1 a 20 questões. Elas não afetam o seu streak, mas alimentam a revisão espaçada.</p>${focusHTML()}</div>`;
 const N=ex.items.length,dn=ex.items.filter(i=>i.ok!==null).length,hit=ex.items.filter(i=>i.ok).length;
 return`<div class="card"><h2>Sessão extra${ex.fix>=0?': '+NAMES[ex.fix][0]:''}</h2><p class="h">${dn}/${N} feitas · ${hit} acertos${dn===N?' · Sessão concluída!':''}</p><div class="row"><button class="${dn===N?'pri':'ghost'}" data-a="xend">${dn===N?'Nova sessão':'Encerrar sessão'}</button></div></div>`+curHTML(ex.items,ex,'x','Questão')}
-function vData(){return`<div class="card"><h2>Sincronização</h2><p class="h" style="margin:0">${syncState==='on'?'Ativa. Seu progresso é salvo na sua conta e aparece no computador e no celular, desde que você abra o app logado no Claude.':syncState==='off'?'Indisponível agora. O progresso fica só neste navegador; use exportar e importar para levar a outro aparelho.':'Este site guarda o progresso só neste navegador e neste aparelho. Para levar o progresso a outro aparelho, exporte o JSON aqui e importe lá.'}</p></div><div class="card"><h2>Exportar</h2><p class="h">Copie este JSON para guardar seu progresso.</p><textarea id="ex" readonly></textarea><div class="row"><button class="pri" data-a="copy">Copiar JSON</button><button class="ghost" data-a="dl">Baixar arquivo</button></div></div><div class="card"><h2>Importar</h2><p class="h">Cole um JSON exportado ou escolha um arquivo. Isso substitui os dados atuais.</p><textarea id="im" placeholder='{"history":[...]}'></textarea><input type="file" id="fi" accept=".json,application/json" style="margin-bottom:12px"><div class="row"><button class="pri" data-a="import">Importar</button></div></div><div class="card"><h2>Zerar</h2><div class="row"><button class="ghost" data-a="clear">${clearArm?'Clique de novo para confirmar':'Apagar tudo'}</button><button class="ghost" data-a="seed">Restaurar exemplos</button></div></div>`}
+function vData(){
+  const ghStatus=S.ghToken?`✓ Conectado ao GitHub Gist (${S.gistId||'sincronizando'}). Seu streak e histórico sincronizam automaticamente entre Mac e iPhone.`:'Cole o mesmo Personal Access Token do GitHub (permissão "gist") para sincronizar automaticamente entre o computador e o iPhone.';
+  return`<div class="card"><h2>Sincronização na Nuvem (GitHub Gist)</h2><p class="h">${ghStatus}</p><label class="lbl" for="ghTok">GitHub Personal Access Token (permissão "gist")</label><input type="password" id="ghTok" placeholder="ghp_... ou github_pat_..." value="${S.ghToken||''}"><div class="row"><button class="pri" data-a="ghsync">Conectar & Sincronizar</button>${S.ghToken?'<button class="ghost" data-a="ghdisc">Desconectar nuvem</button>':''}</div></div><div class="card"><h2>Exportar</h2><p class="h">Copie este JSON para guardar seu progresso.</p><textarea id="ex" readonly></textarea><div class="row"><button class="pri" data-a="copy">Copiar JSON</button><button class="ghost" data-a="dl">Baixar arquivo</button></div></div><div class="card"><h2>Importar</h2><p class="h">Cole um JSON exportado ou escolha um arquivo. Isso substitui os dados atuais.</p><textarea id="im" placeholder='{"history":[...]}'></textarea><input type="file" id="fi" accept=".json,application/json" style="margin-bottom:12px"><div class="row"><button class="pri" data-a="import">Importar</button></div></div><div class="card"><h2>Zerar</h2><div class="row"><button class="ghost" data-a="clear">${clearArm?'Clique de novo para confirmar':'Apagar tudo'}</button><button class="ghost" data-a="seed">Restaurar exemplos</button></div></div>`
+}
 const V={place:vPlace,today:vToday,extra:vExtra,practice:vPractice,hist:vHist,data:vData};
 function render(){if(!S.mem)buildMem();
 const pend=S.practice?S.practice.items.filter(i=>i.ok===null).length:0;
 $('#nav').innerHTML=[['today','Hoje'],['extra','Praticar'],['practice','Reforço'+(pend?' · '+pend:'')],['hist','Histórico'],['data','Dados']].map(([k,l])=>`<button class="${view===k?'on':''}" data-a="tab" data-v="${k}">${l}</button>`).join('');
 $('#main').className=view;$('#main').innerHTML=V[view]();
-if(view==='data')$('#ex').value=JSON.stringify({versao:1,history:S.history,practice:S.practice,extra:S.extra,mem:S.mem,gl:S.gl,mast:S.mast,pl:S.pl},null,1)}
+if(view==='data')$('#ex').value=JSON.stringify(getSyncPayload(),null,1)}
 const item=k=>k==='T'?P:k==='pl'?S.plq.cur:k[0]==='x'?S.extra.items[+k.slice(1)]:S.practice.items[+k];
 function mkPractice(t){const td=today(),fs=worstSub(t);for(const k in TS)if(k!=='T')delete TS[k];S.practice={date:td,t,fs,items:[0,1,2,3,4].map(i=>({...gen(t,td+Date.now()+'|r'+i,effLv(t),fs),user:null,ok:null,e:false}))}}
 function check(k){
 const it=item(k),v=it.type==='mc'?pick[k]:($('#in-'+k)||{}).value;
 if(!v||!String(v).trim())return toast('Escolha ou digite uma resposta.');
 const ok=isOk(it,v),u=String(v).trim(),sec=TS[k]?(Date.now()-TS[k])/1000:null,g=ok?(it.e?2:(sec!=null&&sec>=90&&sec<=600?2:(sec!=null&&sec<=20?4:3))):1;delete TS[k];it.g=g;upd(it.t,ok,today(),g,it.sk);
-if(k==='T'){S.history.push({date:today(),t:P.t,q:P.q,a:P.a,user:u,ok,exp:!!P.e,lv:P.lv,x:P.exp,dif:P.dif,kind:P.kind,sk:P.sk,g,why:P.why});pe=false;if(!ok)mkPractice(P.t)}
+if(k==='T'){S.history.push({date:today(),t:P.t,q:P.q,a:P.a,user:u,ok,exp:!!P.e,lv:P.lv,x:P.exp,dif:P.dif,kind:P.kind,sk:P.sk,g,why:P.why,svg:P.svg});pe=false;if(!ok)mkPractice(P.t)}
 else if(k==='pl'){it.user=u;it.ok=ok;S.plq.log.push({t:it.t,ok})}
 else{it.user=u;it.ok=ok;const L=k[0]==='x'?S.extra.items:S.practice.items,ix=k[0]==='x'?+k.slice(1):+k,pf=k[0]==='x'?'x':'';const exs=new Set(L.filter(o2=>o2.ok!==null).map(o2=>o2.t));if(exs.size>=NAMES.length)exs.clear();L.forEach((o,i)=>{if(i>ix&&o.ok===null){const nt=pf&&!(S.extra.fix>=0)?pickW(exs):o.t;Object.assign(o,gen(nt,'a'+Date.now()+'|'+i,effLv(nt),pf?null:S.practice.fs),{user:null,ok:null,e:false});delete pick[pf+i];delete TS[pf+i]}})}
 delete pick[k];save();render()}
-document.addEventListener('click',e=>{
+document.addEventListener('click',async e=>{
 const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,k=b.dataset.k;
 if(a==='tab'){view=b.dataset.v;clearArm=false;render();scrollTo(0,0)}
 else if(a==='go'){view='practice';render();scrollTo(0,0)}
@@ -255,23 +450,97 @@ else if(a==='pldone'){if(S.pl)S.pl.show=false;view='today';save();render();scrol
 else if(a==='nx'){const o=k==='x'?S.extra:S.practice,L=o.items,f=L.findIndex(i=>i.ok===null),c=o.cur!=null?o.cur:(f<0?L.length-1:f);o.cur=Math.min(c+1,L.length-1);save();render();scrollTo(0,0)}
 else if(a==='xend'){S.extra=null;save();render()}
 else if(a==='xrein'){const it=S.extra.items[+k];mkPractice(it.t);save();view='practice';render();scrollTo(0,0)}
+else if(a==='ghsync'){const tok=$('#ghTok').value.trim();if(!tok)return toast('Cole seu token do GitHub.');S.ghToken=tok;S.gistId='';persistLocal();await pullGist();await doPush();render()}
+else if(a==='ghdisc'){delete S.ghToken;delete S.gistId;persistLocal();setSyncBadge('Salvo localmente');render();toast('Nuvem desconectada.')}
 else if(a==='copy'){const t=$('#ex');t.select();(navigator.clipboard?navigator.clipboard.writeText(t.value):Promise.reject()).then(()=>{toast('Copiado!');bkOK()}).catch(()=>{try{document.execCommand('copy');toast('Copiado!');bkOK()}catch(x){toast('Selecione e copie manualmente.')}})}
-else if(a==='dl'){if(!DL){try{const tx=JSON.stringify({versao:1,history:S.history,practice:S.practice,extra:S.extra,mem:S.mem,gl:S.gl,mast:S.mast,pl:S.pl},null,1),u=URL.createObjectURL(new Blob([tx],{type:'application/json'})),l=document.createElement('a');l.href=u;l.download='matematica-backup-'+today()+'.json';document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),1500);toast('Arquivo baixado.');bkOK()}catch(x){toast('Não foi possível baixar. Use Copiar JSON.')}return}DL.save({filename:'matematica-backup-'+today()+'.json',data:JSON.stringify({versao:1,history:S.history,practice:S.practice,extra:S.extra,mem:S.mem,gl:S.gl,mast:S.mast,pl:S.pl},null,1)}).then(()=>{toast('Arquivo salvo.');bkOK()}).catch(x=>toast(x&&x.code==='declined'?'Download cancelado.':x&&x.code==='host_unavailable'?'Este aparelho não salva arquivos. Use Copiar JSON.':'Não foi possível baixar. Use Copiar JSON.'))}
-else if(a==='import'){try{const d=JSON.parse($('#im').value);if(!Array.isArray(d.history)||d.history.some(h=>!h||!h.date||h.t==null||!NAMES[h.t]||!h.q))throw 0;S={history:d.history,practice:d.practice||null,extra:d.extra||null,mem:d.mem||null,gl:d.gl,mast:d.mast,pl:d.pl,bk:Date.now()};save();view='hist';render();toast('Importado!')}catch(x){toast('JSON inválido. Confira o conteúdo.')}}
-else if(a==='clear'){if(!clearArm){clearArm=true;render()}else{S={history:[],practice:null};clearArm=false;save();render();toast('Dados apagados.')}}
-else if(a==='seed'){S={history:seedHist(),practice:null};save();render();toast('Exemplos restaurados.')}});
+else if(a==='dl'){try{const tx=JSON.stringify(getSyncPayload(),null,1),u=URL.createObjectURL(new Blob([tx],{type:'application/json'})),l=document.createElement('a');l.href=u;l.download='matematica-backup-'+today()+'.json';document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),1500);toast('Arquivo baixado.');bkOK()}catch(x){toast('Não foi possível baixar. Use Copiar JSON.')}}
+else if(a==='import'){try{const d=JSON.parse($('#im').value);if(!Array.isArray(d.history)||d.history.some(h=>!h||!h.date||h.t==null||!NAMES[h.t]||!h.q))throw 0;const tok=S.ghToken,gid=S.gistId;S={history:d.history,practice:d.practice||null,extra:d.extra||null,mem:d.mem||null,gl:d.gl,mast:d.mast,pl:d.pl,bk:Date.now(),ghToken:tok,gistId:gid};save();view='hist';render();toast('Importado!')}catch(x){toast('JSON inválido. Confira o conteúdo.')}}
+else if(a==='clear'){if(!clearArm){clearArm=true;render()}else{const tok=S.ghToken,gid=S.gistId;S={history:[],practice:null,ghToken:tok,gistId:gid};clearArm=false;save();render();toast('Dados apagados.')}}
+else if(a==='seed'){const tok=S.ghToken,gid=S.gistId;S={history:seedHist(),practice:null,ghToken:tok,gistId:gid};save();render();toast('Exemplos restaurados.')}});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset&&e.target.dataset.k)check(e.target.dataset.k)});
 document.addEventListener('change',e=>{if(e.target.id==='fi'&&e.target.files[0]){const f=new FileReader();f.onload=()=>{$('#im').value=f.result};f.readAsText(e.target.files[0])}});
-let DL=null,ref=null,syncState='local',pt=null,pushing=false,again=false;
-function schedPush(){if(!ref)return;clearTimeout(pt);pt=setTimeout(doPush,700)}
-async function doPush(){if(!ref)return;if(pushing){again=true;return}pushing=true;if(!S.upd){S.upd=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}try{await ref.set({json:JSON.stringify(S),upd:S.upd});syncState='on'}catch(e){syncState='off'}pushing=false;if(again){again=false;doPush()}}
-async function initSync(){try{if(!(window.claude&&claude.use))return;const[db,user]=await Promise.all([claude.use('db'),claude.use('user')]);if(!db||!user)return;const uid=await user.id();if(!uid)return;ref=db.doc('data/users/'+uid+'/progress');syncState='on';
-ref.onSnapshot(snap=>{if(!snap.exists&&snap.metadata&&snap.metadata.fromCache)return;const d=snap.exists?snap.data():null;if(!d){doPush();return}
-if(d.upd>(S.upd||0)){try{const r=JSON.parse(d.json);if(Array.isArray(r.history)){S=r;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}render();toast('Progresso sincronizado.')}}catch(e){}}else if(d.upd<(S.upd||0))schedPush()},()=>{syncState='off';if(view==='data')render()});
-if(view==='data')render()}catch(e){}}
+
+// ==========================================
+// SINCRONIZAÇÃO NA NUVEM VIA GITHUB GIST
+// ==========================================
+let pt=null,pushing=false,again=false;
+function setSyncBadge(t){const el=$('#syncBadge');if(el)el.textContent=t}
+function getSyncPayload(){
+  return{versao:1,upd:S.upd||Date.now(),history:S.history,practice:S.practice||null,extra:S.extra||null,mem:S.mem||null,gl:S.gl,mast:S.mast,pl:S.pl,dl:S.dl||null};
+}
+function schedPush(){if(!S.ghToken)return;clearTimeout(pt);pt=setTimeout(doPush,700)}
+async function findOrCreateMathsGist(token){
+  const listResp=await fetch('https://api.github.com/gists',{headers:{Authorization:`Bearer ${token}`}});
+  if(!listResp.ok)throw new Error('Token inválido ou sem permissão gist');
+  const gists=await listResp.json();
+  const existing=gists.find(g=>g.files&&g.files[GIST_FILE]);
+  if(existing)return existing.id;
+  const createResp=await fetch('https://api.github.com/gists',{
+    method:'POST',
+    headers:{Authorization:`Bearer ${token}`,'Content-Type':'application/json'},
+    body:JSON.stringify({
+      description:'The Bare Minimum: Maths Edition — Progresso Sincronizado',
+      public:false,
+      files:{[GIST_FILE]:{content:JSON.stringify(getSyncPayload(),null,1)}}
+    })
+  });
+  if(!createResp.ok)throw new Error('Falha ao criar Gist');
+  const created=await createResp.json();
+  return created.id;
+}
+async function pullGist(){
+  if(!S.ghToken)return;
+  setSyncBadge('Sincronizando...');
+  try{
+    if(!S.gistId){S.gistId=await findOrCreateMathsGist(S.ghToken);persistLocal()}
+    const resp=await fetch(`https://api.github.com/gists/${S.gistId}`,{headers:{Authorization:`Bearer ${S.ghToken}`}});
+    if(!resp.ok)throw new Error('Falha ao ler Gist');
+    const data=await resp.json();
+    const content=data.files?.[GIST_FILE]?.content;
+    if(content){
+      const remote=JSON.parse(content);
+      if(Array.isArray(remote.history)&&(remote.upd||0)>(S.upd||0)){
+        const tok=S.ghToken,gid=S.gistId;
+        S={...remote,ghToken:tok,gistId:gid};
+        persistLocal();
+        render();
+        toast('Progresso sincronizado ✓');
+      }else if((S.upd||0)>(remote.upd||0)){
+        await doPush();
+      }
+    }
+    setSyncBadge('Nuvem sincronizada ✓');
+  }catch(e){
+    console.error(e);
+    setSyncBadge('Erro na sincronização');
+  }
+}
+async function doPush(){
+  if(!S.ghToken)return;
+  if(pushing){again=true;return}
+  pushing=true;
+  setSyncBadge('Salvando na nuvem...');
+  if(!S.upd){S.upd=Date.now();persistLocal()}
+  try{
+    if(!S.gistId)S.gistId=await findOrCreateMathsGist(S.ghToken);
+    const resp=await fetch(`https://api.github.com/gists/${S.gistId}`,{
+      method:'PATCH',
+      headers:{Authorization:`Bearer ${S.ghToken}`,'Content-Type':'application/json'},
+      body:JSON.stringify({files:{[GIST_FILE]:{content:JSON.stringify(getSyncPayload(),null,1)}}})
+    });
+    if(!resp.ok)throw new Error('Falha ao salvar Gist');
+    setSyncBadge('Nuvem sincronizada ✓');
+  }catch(e){
+    console.error(e);
+    setSyncBadge('Salvo localmente (offline)');
+  }
+  pushing=false;
+  if(again){again=false;doPush()}
+}
+
+loadLocal();
 render();
-initSync();
-try{if(window.claude&&claude.use)claude.use('downloads').then(x=>{DL=x;if(x&&view==='data')render()}).catch(()=>{})}catch(e){}
+if(S.ghToken)pullGist();
 </script>
 </body>
 </html>

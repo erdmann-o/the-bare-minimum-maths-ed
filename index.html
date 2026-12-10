@@ -34,7 +34,7 @@ main>*{min-width:0}
 .tag{background:var(--acc-bg);color:var(--acc);border-radius:99px;padding:1px 10px;font-size:12px;font-weight:600}
 .q{font:400 19px/1.45 Roboto,system-ui,sans-serif;margin:0 0 14px}
 .chart-box{background:var(--bg);border:1px solid var(--bd);border-radius:12px;padding:10px;margin:0 0 14px;overflow:hidden}
-.chart-box svg{display:block;width:100%;height:auto;max-height:245px;font-family:Roboto,system-ui,sans-serif}
+.chart-box svg{display:block;width:100%;height:auto;max-height:255px;font-family:Roboto,system-ui,sans-serif}
 .opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:12px}
 button,input,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
@@ -111,8 +111,9 @@ const NAMES=[
   ['Regra de três: dose por peso','Aplicado'],
   ['Regra de três: volume e gotas','Aplicado'],
   ['Tabuada','Básico'],
-  ['Leitura de gráficos','Fundamental'],
-  ['Gráfico de função','Médio']
+  ['Gráfico de função do 1º grau','Médio'],
+  ['Gráfico de função do 2º grau','Médio'],
+  ['Estatística básica','Fundamental']
 ];
 const DIDAT=' Exercício didático: em prática real, confirme dose e concentração na bula e em protocolos.';
 const $=s=>document.querySelector(s);
@@ -128,58 +129,10 @@ const num=(q,a,exp,svg)=>({type:'num',q,a:String(a),exp,svg});
 const mc=(q,a,w,exp,R,svg)=>{a=String(a);const o=[...new Set(w.map(String))].filter(x=>x!==a).slice(0,3);o.push(a);for(let i=o.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[o[i],o[j]]=[o[j],o[i]]}return{type:'mc',q,a,opts:o,exp,svg}};
 
 // ==========================================
-// GERADORES DE GRÁFICOS SVG (SEM DEPENDÊNCIAS)
+// PLANO CARTESIANO & GRÁFICOS ESTATÍSTICOS
 // ==========================================
-function svgBar(title,unit,labels,vals,hiIdx){
-  const W=440,H=220,PL=46,PR=16,PT=32,PB=34,cw=W-PL-PR,ch=H-PT-PB;
-  const rawMax=Math.max(...vals,1);
-  const step=rawMax<=10?2:rawMax<=25?5:rawMax<=50?10:rawMax<=100?20:Math.ceil(rawMax/5/10)*10;
-  const maxY=Math.ceil(rawMax/step)*step;
-  let g='';
-  for(let y=0;y<=maxY;y+=step){
-    const py=PT+ch-(y/maxY)*ch;
-    g+=`<line x1="${PL}" y1="${py.toFixed(1)}" x2="${W-PR}" y2="${py.toFixed(1)}" stroke="#D9D4C7" stroke-dasharray="${y===0?'':'3,3'}"/>`;
-    g+=`<text x="${PL-6}" y="${(py+4).toFixed(1)}" text-anchor="end" font-size="11" fill="#57606A">${y}</text>`;
-  }
-  const slot=cw/vals.length,bw=Math.min(46,slot*0.58);
-  vals.forEach((v,i)=>{
-    const bh=(v/maxY)*ch,px=PL+i*slot+(slot-bw)/2,py=PT+ch-bh;
-    const fill=i===hiIdx?'#B4690E':'#1E5B70';
-    g+=`<rect x="${px.toFixed(1)}" y="${py.toFixed(1)}" width="${bw.toFixed(1)}" height="${bh.toFixed(1)}" rx="5" fill="${fill}"/>`;
-    g+=`<text x="${(px+bw/2).toFixed(1)}" y="${(py-5).toFixed(1)}" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1F242B">${v}</text>`;
-    g+=`<text x="${(px+bw/2).toFixed(1)}" y="${H-12}" text-anchor="middle" font-size="11.5" fill="#1F242B">${labels[i]}</text>`;
-  });
-  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${title}"><text x="${PL}" y="18" font-size="12.5" font-weight="700" fill="#1F242B">${title} (${unit})</text>${g}<line x1="${PL}" y1="${PT}" x2="${PL}" y2="${PT+ch}" stroke="#7C8087"/><line x1="${PL}" y1="${PT+ch}" x2="${W-PR}" y2="${PT+ch}" stroke="#7C8087"/></svg>`;
-}
-
-function svgLine(title,unit,labels,vals){
-  const W=440,H=220,PL=46,PR=22,PT=32,PB=34,cw=W-PL-PR,ch=H-PT-PB;
-  const rawMax=Math.max(...vals,1);
-  const step=rawMax<=10?2:rawMax<=25?5:rawMax<=50?10:rawMax<=100?20:Math.ceil(rawMax/5/10)*10;
-  const maxY=Math.ceil(rawMax/step)*step;
-  let g='';
-  for(let y=0;y<=maxY;y+=step){
-    const py=PT+ch-(y/maxY)*ch;
-    g+=`<line x1="${PL}" y1="${py.toFixed(1)}" x2="${W-PR}" y2="${py.toFixed(1)}" stroke="#D9D4C7" stroke-dasharray="${y===0?'':'3,3'}"/>`;
-    g+=`<text x="${PL-6}" y="${(py+4).toFixed(1)}" text-anchor="end" font-size="11" fill="#57606A">${y}</text>`;
-  }
-  const pts=vals.map((v,i)=>{
-    const px=PL+(vals.length===1?cw/2:(i/(vals.length-1))*cw);
-    const py=PT+ch-(v/maxY)*ch;
-    return [px,py,v,labels[i]];
-  });
-  const poly=pts.map(p=>`${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ');
-  g+=`<polyline fill="none" stroke="#1E5B70" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" points="${poly}"/>`;
-  pts.forEach(([px,py,v,lb])=>{
-    g+=`<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="4.5" fill="#B4690E" stroke="#F7F5F0" stroke-width="1.5"/>`;
-    g+=`<text x="${px.toFixed(1)}" y="${(py-9).toFixed(1)}" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1F242B">${v}</text>`;
-    g+=`<text x="${px.toFixed(1)}" y="${H-12}" text-anchor="middle" font-size="11.5" fill="#1F242B">${lb}</text>`;
-  });
-  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${title}"><text x="${PL}" y="18" font-size="12.5" font-weight="700" fill="#1F242B">${title} (${unit})</text>${g}<line x1="${PL}" y1="${PT}" x2="${PL}" y2="${PT+ch}" stroke="#7C8087"/><line x1="${PL}" y1="${PT+ch}" x2="${W-PR}" y2="${PT+ch}" stroke="#7C8087"/></svg>`;
-}
-
-function svgCartesian(a,b,maxX,maxY){
-  const W=440,H=235,PL=44,PR=22,PT=24,PB=32,cw=W-PL-PR,ch=H-PT-PB;
+function svgLineFn(a,b,maxX,maxY,highlightPts){
+  const W=440,H=240,PL=42,PR=24,PT=22,PB=28,cw=W-PL-PR,ch=H-PT-PB;
   const minX=-maxX,minY=-maxY;
   const tx=x=>PL+((x-minX)/(maxX-minX))*cw;
   const ty=y=>PT+ch-((y-minY)/(maxY-minY))*ch;
@@ -195,7 +148,6 @@ function svgCartesian(a,b,maxX,maxY){
     g+=`<line x1="${PL}" y1="${py.toFixed(1)}" x2="${W-PR}" y2="${py.toFixed(1)}" stroke="${y===0?'#7C8087':'#E2DDD1'}" stroke-width="${y===0?1.6:1}"/>`;
     if(y!==0)g+=`<text x="${(tx(0)-6).toFixed(1)}" y="${(py+3.5).toFixed(1)}" text-anchor="end" font-size="10.5" fill="#57606A">${y}</text>`;
   }
-  // Recorta a reta dentro da janela [minX,maxX] x [minY,maxY]
   const pts=[];
   for(let x=minX;x<=maxX;x+=0.1){
     const y=a*x+b;
@@ -204,16 +156,104 @@ function svgCartesian(a,b,maxX,maxY){
   if(pts.length>1){
     g+=`<polyline fill="none" stroke="#1E5B70" stroke-width="3" stroke-linecap="round" points="${pts.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ')}"/>`;
   }
-  // Destaca pontos inteiros visíveis na grade
   for(let x=minX;x<=maxX;x++){
     const y=a*x+b;
     if(Number.isInteger(y)&&y>=minY&&y<=maxY){
-      g+=`<circle cx="${tx(x).toFixed(1)}" cy="${ty(y).toFixed(1)}" r="4" fill="#B4690E" stroke="#F7F5F0" stroke-width="1.3"/>`;
+      g+=`<circle cx="${tx(x).toFixed(1)}" cy="${ty(y).toFixed(1)}" r="3.8" fill="#1E5B70" stroke="#F7F5F0" stroke-width="1.2"/>`;
     }
   }
-  g+=`<text x="${W-PR+4}" y="${(ty(0)+4).toFixed(1)}" font-size="11" font-weight="700" fill="#57606A">x</text>`;
+  (highlightPts||[]).forEach(([hx,hy,lbl])=>{
+    if(hx>=minX&&hx<=maxX&&hy>=minY&&hy<=maxY){
+      const px=tx(hx),py=ty(hy);
+      g+=`<line x1="${px.toFixed(1)}" y1="${ty(0).toFixed(1)}" x2="${px.toFixed(1)}" y2="${py.toFixed(1)}" stroke="#B4690E" stroke-dasharray="3,3" stroke-width="1.3"/>`;
+      g+=`<line x1="${tx(0).toFixed(1)}" y1="${py.toFixed(1)}" x2="${px.toFixed(1)}" y2="${py.toFixed(1)}" stroke="#B4690E" stroke-dasharray="3,3" stroke-width="1.3"/>`;
+      g+=`<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="5" fill="#B4690E" stroke="#F7F5F0" stroke-width="1.5"/>`;
+      if(lbl)g+=`<text x="${(px+7).toFixed(1)}" y="${(py-7).toFixed(1)}" font-size="11" font-weight="700" fill="#8A4F08">${lbl}</text>`;
+    }
+  });
+  g+=`<text x="${W-PR+5}" y="${(ty(0)+4).toFixed(1)}" font-size="11" font-weight="700" fill="#57606A">x</text>`;
   g+=`<text x="${(tx(0)+5).toFixed(1)}" y="${PT+10}" font-size="11" font-weight="700" fill="#57606A">y</text>`;
-  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Plano cartesiano com gráfico de função afim">${g}</svg>`;
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Gráfico de função do 1º grau">${g}</svg>`;
+}
+
+function svgParabola(a,b,c,opts){
+  opts=opts||{};
+  const xv=-b/(2*a),yv=a*xv*xv+b*xv+c;
+  const maxX=opts.maxX||Math.max(5,Math.ceil(Math.abs(xv)+4));
+  const minX=-maxX;
+  const maxY=opts.maxY||Math.max(8,Math.ceil(Math.abs(yv)+3),Math.ceil(Math.abs(c)+2));
+  const minY=opts.minY!=null?opts.minY:-maxY;
+  const W=440,H=245,PL=42,PR=24,PT=22,PB=28,cw=W-PL-PR,ch=H-PT-PB;
+  const tx=x=>PL+((x-minX)/(maxX-minX))*cw;
+  const ty=y=>PT+ch-((y-minY)/(maxY-minY))*ch;
+  const stepX=maxX<=6?1:2;
+  const spanY=maxY-minY;
+  const stepY=spanY<=14?2:spanY<=24?3:4;
+  let g='';
+  for(let x=minX;x<=maxX;x+=stepX){
+    const px=tx(x);
+    g+=`<line x1="${px.toFixed(1)}" y1="${PT}" x2="${px.toFixed(1)}" y2="${PT+ch}" stroke="${x===0?'#7C8087':'#E2DDD1'}" stroke-width="${x===0?1.6:1}"/>`;
+    if(x!==0)g+=`<text x="${px.toFixed(1)}" y="${(ty(0)+14).toFixed(1)}" text-anchor="middle" font-size="10.5" fill="#57606A">${x}</text>`;
+  }
+  for(let y=Math.ceil(minY/stepY)*stepY;y<=maxY;y+=stepY){
+    const py=ty(y);
+    g+=`<line x1="${PL}" y1="${py.toFixed(1)}" x2="${W-PR}" y2="${py.toFixed(1)}" stroke="${y===0?'#7C8087':'#E2DDD1'}" stroke-width="${y===0?1.6:1}"/>`;
+    if(y!==0)g+=`<text x="${(tx(0)-6).toFixed(1)}" y="${(py+3.5).toFixed(1)}" text-anchor="end" font-size="10.5" fill="#57606A">${y}</text>`;
+  }
+  if(xv>=minX&&xv<=maxX){
+    const pxv=tx(xv);
+    g+=`<line x1="${pxv.toFixed(1)}" y1="${PT}" x2="${pxv.toFixed(1)}" y2="${PT+ch}" stroke="#B4690E" stroke-opacity="0.45" stroke-dasharray="4,3" stroke-width="1.2"/>`;
+  }
+  const pts=[];
+  for(let x=minX;x<=maxX;x+=0.08){
+    const y=a*x*x+b*x+c;
+    if(y>=minY&&y<=maxY)pts.push([tx(x),ty(y)]);
+  }
+  if(pts.length>1){
+    g+=`<polyline fill="none" stroke="#1E5B70" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" points="${pts.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ')}"/>`;
+  }
+  for(let x=minX;x<=maxX;x++){
+    const y=a*x*x+b*x+c;
+    if(Number.isInteger(y)&&y>=minY&&y<=maxY){
+      g+=`<circle cx="${tx(x).toFixed(1)}" cy="${ty(y).toFixed(1)}" r="3.6" fill="#1E5B70" stroke="#F7F5F0" stroke-width="1.2"/>`;
+    }
+  }
+  if(opts.showVertex&&xv>=minX&&xv<=maxX&&yv>=minY&&yv<=maxY){
+    const px=tx(xv),py=ty(yv);
+    g+=`<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="5.2" fill="#B4690E" stroke="#F7F5F0" stroke-width="1.5"/>`;
+    if(opts.vertexLabel)g+=`<text x="${(px+7).toFixed(1)}" y="${(py+(a>0?14:-7)).toFixed(1)}" font-size="11" font-weight="700" fill="#8A4F08">${opts.vertexLabel}</text>`;
+  }
+  if(opts.roots){
+    opts.roots.forEach(rx=>{
+      if(rx>=minX&&rx<=maxX){
+        g+=`<circle cx="${tx(rx).toFixed(1)}" cy="${ty(0).toFixed(1)}" r="5" fill="#B4690E" stroke="#F7F5F0" stroke-width="1.5"/>`;
+      }
+    });
+  }
+  g+=`<text x="${W-PR+5}" y="${(ty(0)+4).toFixed(1)}" font-size="11" font-weight="700" fill="#57606A">x</text>`;
+  g+=`<text x="${(tx(0)+5).toFixed(1)}" y="${PT+10}" font-size="11" font-weight="700" fill="#57606A">y</text>`;
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Gráfico de parábola (função do 2º grau)">${g}</svg>`;
+}
+
+function svgStatsBar(labels,vals,unit){
+  const W=440,H=205,PL=38,PR=16,PT=26,PB=34,cw=W-PL-PR,ch=H-PT-PB;
+  const max=Math.max(...vals);
+  const step=max<=10?2:max<=25?5:max<=60?10:20;
+  const top=Math.ceil(max/step)*step||step;
+  let g='';
+  for(let y=0;y<=top;y+=step){
+    const py=PT+ch-(y/top)*ch;
+    g+=`<line x1="${PL}" y1="${py.toFixed(1)}" x2="${W-PR}" y2="${py.toFixed(1)}" stroke="${y===0?'#7C8087':'#E2DDD1'}" stroke-width="${y===0?1.5:1}"/>`;
+    g+=`<text x="${PL-6}" y="${(py+4).toFixed(1)}" text-anchor="end" font-size="10.5" fill="#57606A">${y}</text>`;
+  }
+  const slot=cw/vals.length,bw=Math.min(44,slot*0.56);
+  vals.forEach((v,i)=>{
+    const bh=(v/top)*ch,bx=PL+i*slot+(slot-bw)/2,by=PT+ch-bh;
+    g+=`<rect x="${bx.toFixed(1)}" y="${by.toFixed(1)}" width="${bw.toFixed(1)}" height="${bh.toFixed(1)}" rx="5" fill="#1E5B70"/>`;
+    g+=`<text x="${(bx+bw/2).toFixed(1)}" y="${(by-6).toFixed(1)}" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1F242B">${v}${unit||''}</text>`;
+    g+=`<text x="${(bx+bw/2).toFixed(1)}" y="${H-11}" text-anchor="middle" font-size="11.5" fill="#57606A">${labels[i]}</text>`;
+  });
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Gráfico de barras para análise estatística">${g}</svg>`;
 }
 
 let LVL=0,KK=1,Q,FS=null,SK=null,WH={};
@@ -230,71 +270,148 @@ const G=[
 (r)=>{const a=Q(3,12),s=Q(3,12);wh(2*a+s,'Elevar ao quadrado é multiplicar o número por ele mesmo, não por 2.');wh(a*a+s*s,'A raiz quadrada de '+(s*s)+' é '+s+', não '+(s*s)+'.');return num(`Quanto vale ${a}² + √${s*s}?`,a*a+s,`${a}² = ${a*a} e √${s*s} = ${s}. Somando: ${a*a} + ${s} = ${a*a+s}.`)},
 (r)=>{const b=2*Q(2,8),h=Q(3,12);wh(b*h,'Essa é a área do retângulo. A do triângulo é a metade.');return num(`Um triângulo tem base ${b} cm e altura ${h} cm. Qual é a área em cm²?`,b*h/2,`Área = base × altura ÷ 2 = ${b} × ${h} ÷ 2 = ${b*h/2}.`)},
 (r)=>{const x=Q(5,15),y=r(1,x-1);wh(y,'Esse é o menor número. A pergunta pede o maior.');return num(`Dois números somam ${x+y} e a diferença entre eles é ${x-y}. Qual é o maior número?`,x,`Somando x + y = ${x+y} com x − y = ${x-y}, o y some: 2x = ${2*x}, logo x = ${x}. (E y = ${y}.)`)},
-(r)=>{let p=Q(1,6),q;do{q=(r(0,1)?1:-1)*Q(1,6)}while(p===q||p+q===0);const b=-(p+q),c=p*q,s=v=>(v<0?'−':'+')+' '+Math.abs(v);wh(Math.min(p,q),'Essa é a menor raiz. A pergunta pede a maior.');wh(-Math.max(p,q),'O sinal da raiz está trocado: confira substituindo na equação.');return num(`Qual é a maior raiz de x² ${s(b)}x ${s(c)} = 0?`,Math.max(p,q),`Soma das raízes = −b = ${p+q}; produto = c = ${c}. Por Bhaskara: Δ = ${b*b} − ${4*c} = ${b*b-4*c} = (${p-q})². As raízes são ${p} e ${q}; a maior é ${Math.max(p,q)}.`)},
+(r)=>{
+  let p=r(1,5),q;
+  do{q=(r(0,1)?1:-1)*r(1,5)}while(p===q||p+q===0);
+  const b=-(p+q),c=p*q,s=v=>(v<0?'−':'+')+' '+Math.abs(v);
+  const maior=Math.max(p,q),menor=Math.min(p,q);
+  wh(menor,'Essa é a menor raiz. A pergunta pede a maior.');
+  wh(-maior,'O sinal da raiz está trocado: confira no gráfico onde a parábola cruza o eixo x.');
+  const graf=svgParabola(1,b,c,{maxX:6,maxY:Math.max(10,Math.abs(c)+2),roots:[p,q]});
+  return num(`Qual é a maior raiz de x² ${s(b)}x ${s(c)} = 0?`,maior,`Pela fórmula de Bhaskara (Δ = ${b*b} − ${4*c} = ${b*b-4*c}) e observando o gráfico onde a parábola corta o eixo x (y = 0), as raízes são ${menor} e ${maior}; a maior é ${maior}.`,graf);
+},
 (r)=>{const a=Q(2,9),d=Q(2,6),n=Q(10,25);wh(a+n*d,'Do 1º ao '+n+'º termo há '+(n-1)+' passos, não '+n+'.');return num(`Em uma PA, o primeiro termo é ${a} e a razão é ${d}. Qual é o ${n}º termo?`,a+(n-1)*d,`aₙ = a₁ + (n − 1)·r = ${a} + ${n-1} × ${d} = ${a} + ${(n-1)*d} = ${a+(n-1)*d}.`)},
-(r)=>{const a=Q(2,6),k=Q(2,8),b=LVL<2?r(1,Math.min(9,a*k-1)):Q(1,9);wh(a*k+b,'O termo independente é subtraído: f(x) = '+a+'x − '+b+'.');return num(`Se f(x) = ${a}x − ${b}, quanto vale f(${k})?`,a*k-b,`Substitua x por ${k}: ${a} × ${k} − ${b} = ${a*k} − ${b} = ${a*k-b}.`)},
+(r)=>{
+  const a=r(1,3),k=r(1,3),b=r(1,4),yk=a*k-b;
+  wh(a*k+b,'O termo independente é subtraído: f(x) = '+a+'x − '+b+'.');
+  const maxY=Math.max(8,Math.abs(yk)+2,b+2);
+  const graf=svgLineFn(a,-b,5,maxY,[[k,yk,`(${k}, ${yk})`]]);
+  return num(`Se f(x) = ${a}x − ${b}, quanto vale f(${k})?`,yk,`Substitua x por ${k}: ${a} × ${k} − ${b} = ${a*k} − ${b} = ${yk}. No gráfico, é o ponto destacado sobre a reta em x = ${k}.`,graf);
+},
 (r,p,R)=>{const v=Q(2,7),z=Q(2,7),t=v+z;WH[fr(z,t)]='Essa é a probabilidade de sair uma bola azul, não vermelha.';WH[fr(v,z)]='Você comparou vermelhas com azuis. Probabilidade é favoráveis sobre o total de bolas.';WH[fr(1,t)]=`Você contou só 1 caso favorável, mas há ${v} bolas vermelhas.`;return mc(`Uma urna tem ${v} bolas vermelhas e ${z} azuis. Ao sortear uma bola, qual a probabilidade de ela ser vermelha?`,fr(v,t),[fr(z,t),fr(v,z),fr(1,t),fr(t,v)],`Probabilidade = casos favoráveis ÷ casos possíveis = ${v}/${t}${fr(v,t)!==v+'/'+t?' = '+fr(v,t):''}.`,R)},
 (r)=>{const k=Q(2,9);wh(2*k,'Esse é o valor da hipotenusa. O cateto oposto a 30° é a metade dela.');return num(`Em um triângulo retângulo, a hipotenusa mede ${2*k} cm e um dos ângulos agudos mede 30°. Quanto mede o cateto oposto a esse ângulo (em cm)?`,k,`sen 30° = 1/2 = oposto ÷ hipotenusa. Logo oposto = ${2*k} × 1/2 = ${k}.`)},
 (r)=>{const n=Math.min(Q(5,9),12);wh(n*3,'A cada lugar ocupado, sobram menos pessoas. Não é n × 3.');wh(Math.pow(n,3),'Uma pessoa não ocupa dois lugares, então as escolhas diminuem a cada lugar.');return num(`De quantas maneiras ${n} pessoas podem ocupar 3 lugares numa fila (a ordem importa)?`,n*(n-1)*(n-2),`Princípio multiplicativo: ${n} escolhas para o 1º lugar, ${n-1} para o 2º e ${n-2} para o 3º: ${n} × ${n-1} × ${n-2} = ${n*(n-1)*(n-2)}.`)},
 (r,p)=>{if(FS==='dia'||(FS!=='dose'&&r(0,1))){SK='dia';const w=r(4,15)*2,d=p([10,20,30,40]),n=p([2,4]),dose=w*d/n;wh(w*d,'Esse é o total do dia. Falta dividir em '+n+' doses.');return num(`Uma criança pesa ${w} kg. A prescrição é de ${d} mg/kg/dia, dividida em ${n} doses iguais. Quantos mg por dose?`,dose,`Regra de três: ${d} mg estão para 1 kg, assim como x está para ${w} kg. x = ${d} × ${w} = ${w*d} mg por dia. Dividindo em ${n} doses: ${w*d} ÷ ${n} = ${dose} mg.${DIDAT}`)}SK='dose';const w=r(6,30),d=p([10,15]);wh(w+d,'A dose é por kg: multiplique o peso pela dose, não some.');return num(`Uma criança pesa ${w} kg. A prescrição é de ${d} mg/kg por dose. Quantos mg devem ser administrados em cada dose?`,w*d,`Regra de três: ${d} mg estão para 1 kg, assim como x está para ${w} kg. x = ${d} × ${w} = ${w*d} mg.${DIDAT}`)},
 (r,p)=>{const SB=['mL','mL5','gotas','peso'],v=FS&&SB.includes(FS)?SB.indexOf(FS):(LVL<2?r(0,2):r(0,3));SK=SB[v];if(v===0){const m=r(2,10),c=p([20,40,50,100]);wh(m*c,'Esse é o valor em mg. Falta dividir pela concentração para achar os mL.');return num(`Prescrição de ${m*c} mg. A solução oral tem ${c} mg/mL. Quantos mL devem ser administrados?`,m,`Regra de três: ${c} mg estão para 1 mL, assim como ${m*c} mg estão para x. x = ${m*c} ÷ ${c} = ${m} mL.${DIDAT}`)}if(v===1){const m=p([5,10,15]),c=p([120,200,250]);wh(m/5,'Falta multiplicar por 5: a concentração é por 5 mL.');wh(c*m/5,'Esse é o valor em mg. A pergunta pede o volume em mL.');return num(`A suspensão tem ${c} mg/5 mL. A dose prescrita é de ${c*m/5} mg. Quantos mL devem ser administrados?`,m,`Regra de três: ${c} mg estão para 5 mL, assim como ${c*m/5} mg estão para x. x = ${c*m/5} × 5 ÷ ${c} = ${m} mL.${DIDAT}`)}if(v===2){const g=r(4,16),c=p([200,500]),D=g*c/20;wh(D/c,'Esse é o volume em mL. Falta converter em gotas (1 mL = 20 gotas).');return num(`A dose prescrita é de ${D} mg. O frasco tem ${c} mg/mL e cada mL equivale a 20 gotas. Quantas gotas devem ser administradas?`,g,`Primeiro, mL: ${D} ÷ ${c} = ${D/c} mL. Regra de três: 1 mL está para 20 gotas, assim como ${D/c} mL está para x. x = ${D/c} × 20 = ${g} gotas.${DIDAT}`)}const q=p([[10,50,5],[15,150,10]]),k=q[2],m=q[0]===10?r(2,6):r(1,3),w=k*m;wh(q[0]*w,'Esse é o total em mg. Falta dividir pela concentração.');return num(`Uma criança pesa ${w} kg e recebe ${q[0]} mg/kg por dose. A solução tem ${q[1]} mg/mL. Quantos mL por dose?`,m,`Dose em mg: ${q[0]} × ${w} = ${q[0]*w} mg. Regra de três: ${q[1]} mg estão para 1 mL, assim como ${q[0]*w} mg estão para x. x = ${q[0]*w} ÷ ${q[1]} = ${m} mL.${DIDAT}`)},
 (r)=>{const m=Math.min(12,Math.round(5+LVL*2)),a=r(2,m),b=r(2,m),SB=['mult','div','lacuna'],v=FS&&SB.includes(FS)?SB.indexOf(FS):(LVL<1?0:r(0,2));SK=SB[v];if(v===0)wh(a+b,'Você somou. O sinal é de multiplicação.');if(v===1)wh(a,'Esse é o divisor, não o resultado da divisão.');if(v===2)wh(a*b,'Esse é o produto. Falta o fator que completa a conta.');if(v===1)return num(`Quanto é ${a*b} ÷ ${a}?`,b,`Pense na tabuada do ${a}: ${a} × ${b} = ${a*b}, então ${a*b} ÷ ${a} = ${b}.`);if(v===2)return num(`Complete: ${a} × ? = ${a*b}`,b,`Na tabuada do ${a}, ${a} × ${b} = ${a*b}. O número que falta é ${b}.`);return num(`Quanto é ${a} × ${b}?`,a*b,`Tabuada do ${a}: ${a} × ${b} = ${a*b}. Dica: ${a} × ${b} é o mesmo que ${b} × ${a}.`)},
-// TÓPICO 20: Leitura de gráficos (barras, linhas, variação e porcentagem)
 (r,p)=>{
-  const SB=['bar_diff','bar_pct','line_var','bar_tot'],v=FS&&SB.includes(FS)?SB.indexOf(FS):(LVL<1.5?p(['bar_diff','bar_tot','line_var']):p(SB));
+  const SB=['eval1','root1','yint1','slope1'],v=FS&&SB.includes(FS)?SB.indexOf(FS):(LVL<2?p(['eval1','yint1','root1']):p(SB));
   SK=v;
-  if(v==='bar_tot'){
-    const dias=['Seg','Ter','Qua','Qui','Sex'],vals=dias.map(()=>r(4,18));
-    const tot=vals.reduce((a,b)=>a+b,0);
-    wh(Math.max(...vals),'Esse é apenas o maior dia. A pergunta pede o total somando todas as barras.');
-    return num('O gráfico mostra os atendimentos realizados de segunda a sexta. Qual foi o total de atendimentos na semana?',tot,`Some os valores de todas as barras: ${vals.join(' + ')} = ${tot}.`,svgBar('Atendimentos na semana','pacientes',dias,vals,-1));
-  }
-  if(v==='bar_diff'){
-    const meses=['Jan','Fev','Mar','Abr'],vals=meses.map(()=>r(12,48));
-    while(vals[0]===vals[2])vals[2]+=5;
-    const diff=Math.abs(vals[2]-vals[0]);
-    wh(vals[0]+vals[2],'Você somou os dois meses. Para comparar a diferença, subtraia o menor do maior.');
-    return num('Observe o gráfico de livros lidos por mês. Qual a diferença entre março e janeiro?',diff,`Em março foram ${vals[2]} e em janeiro ${vals[0]}. Diferença: |${vals[2]} − ${vals[0]}| = ${diff}.`,svgBar('Livros lidos por mês','livros',meses,vals,2));
-  }
-  if(v==='line_var'){
-    const hrs=['08h','10h','12h','14h','16h'],vals=[r(18,23),r(22,27),r(26,33),r(28,35),r(23,29)];
-    const i1=r(0,1),i2=r(2,3),delta=vals[i2]-vals[i1];
-    wh(vals[i2],'Esse é o valor às '+hrs[i2]+'. Falta subtrair a temperatura de '+hrs[i1]+'.');
-    return num(`O gráfico de linhas registra a temperatura ao longo do dia. De quantos °C foi o aumento entre ${hrs[i1]} e ${hrs[i2]}?`,delta,`Às ${hrs[i2]} fazia ${vals[i2]} °C e às ${hrs[i1]} fazia ${vals[i1]} °C. Aumento: ${vals[i2]} − ${vals[i1]} = ${delta} °C.`,svgLine('Temperatura ao longo do dia','°C',hrs,vals));
-  }
-  // bar_pct
-  const cats=['A','B','C','D'],base=p([20,25,50]);
-  let vals=[r(2,8),r(2,8),r(2,8),0];
-  vals[3]=base-(vals[0]+vals[1]+vals[2]);
-  if(vals[3]<=0){vals=[5,6,4,5]}
-  const tot=vals.reduce((a,b)=>a+b,0),idx=r(0,3),pct=Math.round((vals[idx]/tot)*100);
-  wh(vals[idx],'Esse é o valor absoluto da barra '+cats[idx]+'. A pergunta pede a porcentagem em relação ao total ('+tot+').');
-  return num(`No gráfico de barras, a categoria ${cats[idx]} representa quantos por cento (%) do total?`,pct,`Total das 4 categorias: ${vals.join(' + ')} = ${tot}. A categoria ${cats[idx]} vale ${vals[idx]}: (${vals[idx]} ÷ ${tot}) × 100 = ${pct}%.`,svgBar('Distribuição por categoria','unidades',cats,vals,idx));
-},
-// TÓPICO 21: Gráfico de função afim (f(x), raiz, intercepto y, inclinação)
-(r,p)=>{
-  const SB=['eval','root','yint','slope'],v=FS&&SB.includes(FS)?SB.indexOf(FS):(LVL<2?p(['eval','yint','root']):p(SB));
-  SK=v;
-  if(v==='yint'){
+  if(v==='yint1'){
     const a=p([-2,-1,1,2]),b=p([-4,-3,-2,-1,1,2,3,4]);
     wh(0,'Em x = 0 a reta cruza o eixo vertical (y), não a origem.');
-    return num('O gráfico mostra uma função do 1º grau f(x) = ax + b. Qual é o valor de b (onde a reta corta o eixo y)?',b,`O coeficiente linear b é o valor de y quando x = 0. Olhando para o eixo vertical, a reta passa por (0, ${b}), logo b = ${b}.`,svgCartesian(a,b,5,6));
+    return num('O gráfico representa uma função do 1º grau f(x) = ax + b. Qual é o valor de b (onde a reta corta o eixo y)?',b,`O coeficiente linear b é o valor de y quando x = 0. No eixo vertical, a reta passa por (0, ${b}), logo b = ${b}.`,svgLineFn(a,b,5,6,[[0,b]]));
   }
-  if(v==='root'){
+  if(v==='root1'){
     const a=p([-2,-1,1,2]),x0=p([-4,-3,-2,-1,1,2,3,4]),b=-a*x0;
     wh(b,'Esse é o ponto onde a reta corta o eixo y. A raiz é onde ela corta o eixo horizontal (x).');
-    return num('Observe o gráfico da função afim. Qual é a raiz da função (o valor de x onde y = 0)?',x0,`A raiz é a coordenada x do ponto onde a reta cruza o eixo horizontal (y = 0). No gráfico, esse cruzamento ocorre em x = ${x0}.`,svgCartesian(a,b,5,8));
+    return num('Observe o gráfico da função do 1º grau. Qual é a raiz da função (o valor de x onde f(x) = 0)?',x0,`A raiz é o ponto onde a reta cruza o eixo horizontal (y = 0). No gráfico, esse cruzamento ocorre em x = ${x0}.`,svgLineFn(a,b,5,8,[[x0,0]]));
   }
-  if(v==='eval'){
+  if(v==='eval1'){
     const a=p([-2,-1,1,2]),b=p([-3,-2,-1,0,1,2,3]),xk=p([-2,-1,1,2]),yk=a*xk+b;
-    wh(xk,'Você informou o valor de x. A pergunta pede f('+xk+'), que é a altura y correspondente.');
-    return num(`Pelo gráfico da função f(x) representada abaixo, quanto vale f(${xk})?`,yk,`Localize x = ${xk} no eixo horizontal e suba/desça até a reta: o ponto destacado tem coordenada y = ${yk}. Portanto, f(${xk}) = ${yk}.`,svgCartesian(a,b,5,8));
+    wh(xk,'Você informou o valor de x. A pergunta pede f('+xk+'), que é a coordenada y correspondente na reta.');
+    return num(`Pelo gráfico da função f(x) abaixo, quanto vale f(${xk})?`,yk,`Localize x = ${xk} no eixo horizontal e suba ou desça até a reta: o ponto correspondente tem y = ${yk}. Portanto, f(${xk}) = ${yk}.`,svgLineFn(a,b,5,8));
   }
-  // slope
   const a=p([-3,-2,-1,1,2,3]),b=p([-2,-1,0,1,2]);
   wh(-a,'Confira se a reta sobe (a > 0) ou desce (a < 0) da esquerda para a direita.');
   wh(b,'Esse é o coeficiente linear (onde corta o eixo y), não a taxa de variação a.');
-  return num('A reta do gráfico representa f(x) = ax + b. Qual é o valor da taxa de variação a?',a,`A cada 1 unidade que x avança para a direita, y varia ${a} unidade(s). Como f(0) = ${b} e f(1) = ${a+b}, temos a = (${a+b}) − (${b}) = ${a}.`,svgCartesian(a,b,5,8));
+  return num('A reta do gráfico representa f(x) = ax + b. Qual é o valor do coeficiente angular (taxa de variação a)?',a,`A cada 1 unidade que x avança para a direita, y varia ${a} unidade(s). Como f(0) = ${b} e f(1) = ${a+b}, temos a = (${a+b}) − (${b}) = ${a}.`,svgLineFn(a,b,5,8));
+},
+(r,p,R)=>{
+  const SB=['yv','xv','roots2','yint2','concav'],v=FS&&SB.includes(FS)?SB.indexOf(FS):(LVL<2?p(['yv','yint2','concav','roots2']):p(SB));
+  SK=v;
+  if(v==='yv'){
+    const a=p([-1,1]),xv=r(-2,2),yv=a===1?r(-5,-1):r(2,6);
+    const b=-2*a*xv,c=a*xv*xv+yv;
+    const tipo=a===1?'mínimo':'máximo';
+    wh(xv,'Esse é o x do vértice (eixo de simetria). A pergunta pede o valor '+tipo+' de y.');
+    return num(`Observe a parábola da função quadrática f(x). Qual é o valor ${tipo} da função (y do vértice)?`,yv,`O vértice é o ponto de ${tipo} da parábola, localizado em (${xv}, ${yv}). Portanto, o valor ${tipo} é y = ${yv}.`,svgParabola(a,b,c,{showVertex:true}));
+  }
+  if(v==='xv'){
+    const a=p([-1,1]),xv=p([-3,-2,-1,1,2,3]),yv=a===1?r(-4,0):r(1,5);
+    const b=-2*a*xv,c=a*xv*xv+yv;
+    wh(yv,'Esse é o y do vértice. A pergunta pede o x do vértice (por onde passa o eixo de simetria).');
+    return num('Pelo gráfico da parábola abaixo, qual é a coordenada x do vértice (eixo de simetria)?',xv,`O eixo vertical tracejado divide a parábola ao meio e passa pelo vértice em x = ${xv}.`,svgParabola(a,b,c,{showVertex:true}));
+  }
+  if(v==='yint2'){
+    const a=p([-1,1]),xv=r(-2,2),c=p([-4,-3,-2,-1,1,2,3,4]);
+    const b=-2*a*xv;
+    wh(0,'A parábola corta o eixo vertical (y) em y = c, não na origem.');
+    return num('A parábola representa f(x) = ax² + bx + c. Pelo gráfico, qual é o valor do coeficiente c?',c,`O coeficiente c é o ponto onde a parábola corta o eixo y (quando x = 0). No gráfico, a curva passa por (0, ${c}), logo c = ${c}.`,svgParabola(a,b,c));
+  }
+  if(v==='roots2'){
+    const x1=r(-4,-1),x2=r(1,4);
+    const b=-(x1+x2),c=x1*x2;
+    wh(x1,'Essa é a menor raiz. A pergunta pede a maior raiz (mais à direita no eixo x).');
+    wh(c,'Esse é o ponto onde a parábola corta o eixo y, não o eixo x.');
+    return num('Observe os pontos onde a parábola corta o eixo x. Qual é a maior raiz dessa função?',x2,`As raízes são os valores de x onde y = 0 (interseções com o eixo horizontal): x₁ = ${x1} e x₂ = ${x2}. A maior é ${x2}.`,svgParabola(1,b,c,{roots:[x1,x2]}));
+  }
+  const a=p([-1,1]),xv=r(-2,2),yv=a===1?r(-4,-1):r(1,4);
+  const b=-2*a*xv,c=a*xv*xv+yv;
+  const ans=a>0?'a > 0 e Δ > 0':'a < 0 e Δ > 0';
+  return mc('Analisando a concavidade e os cruzamentos com o eixo x desta parábola f(x) = ax² + bx + c, o que podemos afirmar?',ans,['a > 0 e Δ > 0','a < 0 e Δ > 0','a > 0 e Δ < 0','a < 0 e Δ = 0'],`Como a parábola tem concavidade voltada para ${a>0?'cima, a > 0':'baixo, a < 0'}. Como ela corta o eixo x em dois pontos distintos, existem duas raízes reais e Δ > 0.`,R,svgParabola(a,b,c));
+},
+// TÓPICO 22: Estatística básica (média com gráfico, mediana, moda, amplitude e média ponderada)
+(r,p)=>{
+  const SB=['media','mediana','moda','amplitude','ponderada'];
+  const v=FS&&SB.includes(FS)?SB.indexOf(FS):(LVL<2?p(['media','mediana','moda','amplitude']):p(SB));
+  SK=v;
+  if(v==='media'){
+    const days=['Seg','Ter','Qua','Qui'];
+    let vals,sum;
+    do{
+      vals=[r(6,18),r(6,18),r(6,18),r(6,18)];
+      sum=vals.reduce((a,b)=>a+b,0);
+    }while(sum%4!==0);
+    const avg=sum/4;
+    wh(sum,'Esse é o total somado. Para achar a média, divida o total pelos 4 dias.');
+    return num('O gráfico mostra o número de consultas realizadas em 4 dias. Qual é a média diária de consultas?',avg,`Some os valores das 4 barras (${vals.join(' + ')} = ${sum}) e divida por 4: ${sum} ÷ 4 = ${avg}.`,svgStatsBar(days,vals));
+  }
+  if(v==='mediana'){
+    if(LVL>=2&&r(0,1)){
+      // Conjunto par (6 elementos) com média inteira entre os dois centrais
+      const base=[r(10,16),r(17,22),r(23,28),r(29,34),r(35,40),r(41,48)];
+      if((base[2]+base[3])%2!==0)base[3]+=1;
+      const med=(base[2]+base[3])/2;
+      const shuf=[base[3],base[0],base[5],base[2],base[4],base[1]];
+      wh((shuf[2]+shuf[3])/2,'Você pegou os valores centrais sem ordenar a lista em ordem crescente antes.');
+      return num(`Calcule a mediana do seguinte conjunto de dados: ${shuf.join(', ')}.`,med,`Primeiro ordene em ordem crescente: ${base.join(', ')}. Como há 6 números (quantidade par), a mediana é a média dos dois centrais (${base[2]} e ${base[3]}): (${base[2]} + ${base[3]}) ÷ 2 = ${med}.`);
+    }
+    const base=[r(8,14),r(15,20),r(21,28),r(29,35),r(36,44)];
+    const med=base[2];
+    const shuf=[base[3],base[0],base[4],base[1],base[2]];
+    wh(shuf[2],'Você pegou o número do meio sem ordenar a lista em ordem crescente primeiro.');
+    return num(`Qual é a mediana dos valores: ${shuf.join(', ')}?`,med,`Colocando em ordem crescente temos: ${base.join(', ')}. O termo central (3º de 5) é ${med}.`);
+  }
+  if(v==='moda'){
+    const mod=r(12,25);
+    let a=r(8,28),b=r(8,28),c=r(8,28);
+    if(a===mod)a++;
+    if(b===mod||b===a)b+=2;
+    if(c===mod||c===a||c===b)c+=3;
+    const arr=[a,mod,b,mod,c,mod];
+    const mean=Math.round(arr.reduce((x,y)=>x+y,0)/arr.length);
+    wh(mean,'Você calculou a média. A moda é simplesmente o valor que aparece com maior frequência.');
+    return num(`Em uma amostra com os valores ${arr.join(', ')}, qual é a moda?`,mod,`A moda é o valor que mais se repete no conjunto. O número ${mod} aparece 3 vezes, mais que qualquer outro.`);
+  }
+  if(v==='amplitude'){
+    const meses=['Jan','Fev','Mar','Abr','Mai'];
+    const vals=[r(14,22),r(24,32),r(12,18),r(26,35),r(16,24)];
+    const mx=Math.max(...vals),mn=Math.min(...vals),amp=mx-mn;
+    wh(mx,'Esse é apenas o valor máximo. A amplitude é a diferença entre o maior e o menor valor.');
+    wh(mx+mn,'Você somou o máximo e o mínimo. A amplitude é a subtração: maior − menor.');
+    return num('O gráfico mostra as temperaturas máximas médias (°C) em 5 meses. Qual é a amplitude térmica (maior − menor)?',amp,`O maior valor no gráfico é ${mx}°C e o menor é ${mn}°C. Amplitude = ${mx} − ${mn} = ${amp}°C.`,svgStatsBar(meses,vals,'°'));
+  }
+  // Média ponderada
+  const p1=2,p2=3;
+  let n1,n2;
+  do{
+    n1=r(5,9);
+    n2=r(6,10);
+  }while((n1*p1+n2*p2)%(p1+p2)!==0||n1===n2);
+  const mp=(n1*p1+n2*p2)/(p1+p2);
+  wh((n1+n2)/2,'Você fez a média simples. Como a Prova 1 tem peso 2 e a Prova 2 tem peso 3, multiplique cada nota pelo seu peso e divida pela soma dos pesos (5).');
+  return num(`Um aluno tirou ${n1} na Prova 1 (peso ${p1}) e ${n2} na Prova 2 (peso ${p2}). Qual é a sua média ponderada?`,mp,`Multiplique cada nota pelo peso e divida pela soma dos pesos (${p1} + ${p2} = 5): (${n1} × ${p1} + ${n2} × ${p2}) ÷ 5 = (${n1*p1} + ${n2*p2}) ÷ 5 = ${n1*p1+n2*p2} ÷ 5 = ${mp}.`);
 }
 ];
 function gen(t,seed,lv,fs){FS=fs||null;SK=null;WH={};lv=lv==null?0:Math.max(0,Math.min(4,lv));LVL=lv;KK=1+lv*.4;const R=rng(seed+'|'+t),r=(a,b)=>a+Math.floor(R()*(b-a+1)),p=a=>a[r(0,a.length-1)];Q=(a,b)=>r(a,Math.round(b*KK));const o=G[t](r,p,R);o.t=t;o.sk=SK;delete WH[String(Math.round(parseFloat(o.a)*1e3)/1e3)];delete WH[o.a];o.why=Object.keys(WH).length?WH:undefined;o.dif=Math.floor(lv)+1;return o}
@@ -316,10 +433,10 @@ function effLv(t){const m=S.mem&&S.mem[t],g=S.gl==null?1:S.gl;return Math.max(0,
 function buildMem(){S.mem={};S.gl=1;[...S.history].sort((a,b)=>a.date<b.date?-1:1).forEach(h=>upd(h.t,h.ok,h.date,h.g,h.sk))}
 const errP=m=>(m.m/m.n+m.e)/2,iv=m=>Math.max(1,Math.round(m.s*Math.pow(1-errP(m),1.5)));
 const TS={};
-const ORD=[0,19,1,2,3,4,20,5,6,7,8,9,10,11,12,13,21,14,15,16,17,18];
-const PRE={19:[0],1:[19],2:[1],3:[2],4:[3],20:[3,4],5:[1,2],6:[5],7:[4,6],8:[1],9:[1],10:[6],11:[6,8],12:[6],13:[6],21:[13],14:[3],15:[8,9],16:[1],17:[7],18:[17]};
+const ORD=[0,19,1,2,3,4,22,5,6,7,8,9,10,11,12,13,20,21,14,15,16,17,18];
+const PRE={19:[0],1:[19],2:[1],3:[2],4:[3],22:[2,4],5:[1,2],6:[5],7:[4,6],8:[1],9:[1],10:[6],11:[6,8],12:[6],13:[6],20:[13],21:[11,13],14:[3],15:[8,9],16:[1],17:[7],18:[17]};
 const KIND={'novo':'Tópico novo','revisão':'Revisão','repetição':'Repetição para dominar'};
-const SUBN={parenteses:'expressões com parênteses',simples:'expressões sem parênteses','1lado':'x só de um lado','2lados':'x nos dois lados',dia:'dose diária dividida em tomadas',dose:'dose por peso',mL:'mg/mL para mL',mL5:'suspensão em mg/5 mL',gotas:'gotas',peso:'peso mais concentração',mult:'multiplicação',div:'divisão',lacuna:'fator que falta',bar_tot:'soma em gráfico de barras',bar_diff:'comparação em barras',line_var:'variação em gráfico de linhas',bar_pct:'porcentagem em barras',eval:'leitura de f(x) no gráfico',root:'raiz no gráfico',yint:'intercepto no eixo y',slope:'taxa de variação no gráfico'};
+const SUBN={parenteses:'expressões com parênteses',simples:'expressões sem parênteses','1lado':'x só de um lado','2lados':'x nos dois lados',dia:'dose diária dividida em tomadas',dose:'dose por peso',mL:'mg/mL para mL',mL5:'suspensão em mg/5 mL',gotas:'gotas',peso:'peso mais concentração',mult:'multiplicação',div:'divisão',lacuna:'fator que falta',eval1:'leitura de f(x) na reta',root1:'raiz da função do 1º grau',yint1:'coeficiente linear (corte no eixo y)',slope1:'coeficiente angular (inclinação)',yv:'valor máximo/mínimo (y do vértice)',xv:'eixo de simetria (x do vértice)',roots2:'raízes da parábola',yint2:'coeficiente c (corte no eixo y)',concav:'concavidade e discriminante Δ',media:'média aritmética',mediana:'mediana',moda:'moda',amplitude:'amplitude',ponderada:'média ponderada'};
 const seen=t=>!!(S.mem&&S.mem[t]&&S.mem[t].n);
 const mastered=t=>!!(S.mast&&S.mast[t])||!!(S.mem&&S.mem[t]&&(S.mem[t].cs||0)>=2&&S.mem[t].lv>=2);
 const unlocked=t=>(PRE[t]||[]).every(mastered);
@@ -381,7 +498,7 @@ const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('show');clea
 function whyTxt(p){if(p.ok||!p.why||p.user==null)return'';const m=p.type==='mc'?p.why[p.user]:p.why[String(Math.round(parseFloat(norm(p.user))*1e3)/1e3)];return m?'<br><span>Provável erro: '+m+'</span>':''}
 function pb(p,k,done){if(!done&&!TS[k])TS[k]=Date.now();
 let h=(p.dif?`<span class="tag" style="display:inline-block;margin-bottom:8px">Dificuldade ${p.dif}/5</span>`:'')+`<p class="q">${p.q}</p>`+(p.svg?`<div class="chart-box">${p.svg}</div>`:'');
-if(!done){h+=p.type==='mc'?`<div class="opts">${p.opts.map(o=>`<button class="opt${pick[k]===o?' sel':''}" data-a="pick" data-k="${k}" data-v="${o}">${o}</button>`).join('')}</div>`:`<input id="in-${k}" data-k="${k}" inputmode="text" autocomplete="off" placeholder="Sua resposta (ex: 12 ou -3)">`;h+=`<div class="row"><button class="pri" data-a="check" data-k="${k}">Responder</button>`}
+if(!done){h+=p.type==='mc'?`<div class="opts">${p.opts.map(o=>`<button class="opt${pick[k]===o?' sel':''}" data-a="pick" data-k="${k}" data-v="${o}">${o}</button>`).join('')}</div>`:`<input id="in-${k}" data-k="${k}" inputmode="text" autocomplete="off" placeholder="Sua resposta (ex: 4 ou -2)">`;h+=`<div class="row"><button class="pri" data-a="check" data-k="${k}">Responder</button>`}
 else h+=`<div class="fb ${p.ok?'ok':'no'}"><strong class="lb">${p.ok?'✓ Correto!':'✗ Não foi dessa vez.'}</strong> Sua resposta: <b>${p.user}</b>${p.ok?'':' · Correta: <b>'+p.a+'</b>'}${whyTxt(p)}${p.ok&&p.g===2?' · acerto difícil: a revisão volta mais cedo':p.ok&&p.g===4?' · acerto fácil':''}</div><div class="row">`;
 h+=`<button class="ghost" data-a="exp" data-k="${k}">${p.e?'Ocultar':'Mostrar'} explicação</button>`;
 return h+`</div>`+(p.e?`<div class="exp">${p.exp}</div>`:'')}
